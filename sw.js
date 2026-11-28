@@ -1,4 +1,4 @@
-const CACHE_NAME = 'prima-nota-barca-v1';
+const CACHE_NAME = 'prima-nota-barca-v3';
 const ASSETS = ['./', './index.html'];
 
 self.addEventListener('install', (e) => {
