@@ -1,0 +1,2002 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Prima Nota Mobile</title>
+  <!-- Favicon e icona app incorporata (funziona anche offline senza file esterni) -->
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='16' fill='%232a638a'/%3E%3Crect x='14' y='10' width='36' height='44' rx='6' fill='%23ffffff'/%3E%3Cpath d='M22 22h20M22 30h14M22 38h10' stroke='%232a638a' stroke-width='3.5' stroke-linecap='round'/%3E%3Ccircle cx='44' cy='44' r='11' fill='%2310b981'/%3E%3Ctext x='44' y='48.5' text-anchor='middle' font-family='Arial,sans-serif' font-weight='bold' font-size='13' fill='%23ffffff'%3E%E2%82%AC%3C/text%3E%3C/svg%3E">
+  <link rel="apple-touch-icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='16' fill='%232a638a'/%3E%3Crect x='14' y='10' width='36' height='44' rx='6' fill='%23ffffff'/%3E%3Cpath d='M22 22h20M22 30h14M22 38h10' stroke='%232a638a' stroke-width='3.5' stroke-linecap='round'/%3E%3Ccircle cx='44' cy='44' r='11' fill='%2310b981'/%3E%3Ctext x='44' y='48.5' text-anchor='middle' font-family='Arial,sans-serif' font-weight='bold' font-size='13' fill='%23ffffff'%3E%E2%82%AC%3C/text%3E%3C/svg%3E">
+  <meta name="theme-color" content="#2a638a">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="apple-mobile-web-app-title" content="Prima Nota Barca">
+  <script>
+    // Genera dinamicamente il Web App Manifest per l'installazione PWA su Android/Pixel
+    (function() {
+      const iconSvg = "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 512 512'%3E%3Crect width='512' height='512' rx='120' fill='%232a638a'/%3E%3Crect x='112' y='80' width='288' height='352' rx='48' fill='%23ffffff'/%3E%3Cpath d='M176 176h160M176 240h112M176 304h80' stroke='%232a638a' stroke-width='28' stroke-linecap='round'/%3E%3Ccircle cx='352' cy='352' r='88' fill='%2310b981'/%3E%3Ctext x='352' y='388' text-anchor='middle' font-family='Arial,sans-serif' font-weight='bold' font-size='104' fill='%23ffffff'%3E%E2%82%AC%3C/text%3E%3C/svg%3E";
+      const manifest = {
+        name: 'Prima Nota Mobile — Barca',
+        short_name: 'Prima Nota',
+        start_url: './',
+        display: 'standalone',
+        background_color: '#f4f7fa',
+        theme_color: '#2a638a',
+        icons: [
+          { src: iconSvg, sizes: '192x192', type: 'image/svg+xml', purpose: 'any maskable' },
+          { src: iconSvg, sizes: '512x512', type: 'image/svg+xml', purpose: 'any maskable' }
+        ]
+      };
+      const link = document.createElement('link');
+      link.rel = 'manifest';
+      link.href = 'data:application/manifest+json;charset=utf-8,' + encodeURIComponent(JSON.stringify(manifest));
+      document.head.appendChild(link);
+    })();
+  </script>
+  <!-- Caricamento Tailwind CSS per layout responsivo e utility mobile-first -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Librerie jsPDF e AutoTable per generare il rendiconto PDF mensile direttamente dal dispositivo -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf-autotable/3.8.2/jspdf.plugin.autotable.min.js"></script>
+  <!-- Font Inter per massima leggibilità su dispositivi mobili -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'system-ui', '-apple-system', 'sans-serif'],
+          },
+          colors: {
+            brand: {
+              DEFAULT: '#2a638a',
+              dark: '#1e4966',
+              light: '#e8f1f7',
+            }
+          }
+        }
+      }
+    }
+  </script>
+  <style>
+    /* Ottimizzazioni tattili e pulizia interfaccia mobile */
+    body {
+      font-family: 'Inter', system-ui, -apple-system, sans-serif;
+      background-color: #f4f7fa;
+      color: #0f172a;
+      -webkit-tap-highlight-color: transparent;
+    }
+    .tabular-nums {
+      font-variant-numeric: tabular-nums;
+    }
+    /* Nasconde scrollbar orizzontale pur mantenendo lo scorrimento dei chip */
+    .no-scrollbar::-webkit-scrollbar {
+      display: none;
+    }
+    .no-scrollbar {
+      -ms-overflow-style: none;
+      scrollbar-width: none;
+    }
+    @keyframes fadeSlideUp {
+      from {
+        opacity: 0;
+        transform: translateY(8px);
+      }
+      to {
+        opacity: 1;
+        transform: translateY(0);
+      }
+    }
+    .animate-toast {
+      animation: fadeSlideUp 0.2s ease-out forwards;
+    }
+  </style>
+</head>
+<body class="min-h-screen pb-24">
+
+  <!-- Contenitore principale centrato per mobile e tablet -->
+  <div id="app" class="max-w-xl mx-auto min-h-screen flex flex-col">
+
+    <!-- Header superiore fisso con titolo, selettore mese e impostazioni -->
+    <header class="sticky top-0 z-30 bg-[#2a638a] text-white shadow-md">
+      <div class="px-4 pt-3.5 pb-3 flex items-center justify-between gap-2">
+        <div class="flex items-center gap-2.5 min-w-0">
+          <!-- Icona Prima Nota -->
+          <div class="w-9 h-9 rounded-xl bg-white/15 flex items-center justify-center shrink-0">
+            <svg class="w-5 h-5 text-white" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" />
+            </svg>
+          </div>
+          <div class="truncate">
+            <div class="flex items-center gap-1.5">
+              <h1 class="text-base font-bold tracking-tight leading-tight">Prima Nota Mobile</h1>
+              <span class="px-1.5 py-0.5 text-[10px] font-bold rounded-md bg-white/20 text-sky-50 shrink-0">v2.6</span>
+            </div>
+            <p class="text-[11px] text-sky-100/90 truncate flex items-center gap-1">
+              <span class="inline-block w-1.5 h-1.5 rounded-full bg-emerald-300"></span>
+              <span>100% Privata · PWA Offline · 28/11/2026</span>
+            </p>
+          </div>
+        </div>
+
+        <div class="flex items-center gap-2 shrink-0">
+          <!-- Pulsante Sincronizzazione Bidirezionale (Telefono <-> PC) sempre visibile -->
+          <button type="button" id="syncFromSheetBtn" aria-label="Sincronizza con Fogli Google" title="Sincronizza con Fogli Google"
+            class="p-2 rounded-xl bg-emerald-500/25 hover:bg-emerald-500/35 active:scale-95 transition border border-emerald-300/40 text-emerald-100">
+            <svg id="syncIconSvg" class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15" />
+            </svg>
+          </button>
+
+          <!-- Selettore Mese -->
+          <label for="monthSelector" class="sr-only">Seleziona mese</label>
+          <select id="monthSelector" aria-label="Seleziona mese"
+            class="bg-white/15 hover:bg-white/20 text-white text-xs sm:text-sm font-semibold rounded-xl px-2.5 py-2 border border-white/25 focus:outline-none focus:ring-2 focus:ring-white/60 cursor-pointer">
+          </select>
+
+          <!-- Pulsante Impostazioni / Saldo Iniziale -->
+          <button type="button" id="openSettingsBtn" aria-label="Impostazioni saldo e Fogli"
+            class="p-2 rounded-xl bg-white/15 hover:bg-white/25 active:scale-95 transition border border-white/20">
+            <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M10.325 4.317c.426-1.756 2.924-1.756 3.35 0a1.724 1.724 0 002.573 1.066c1.543-.94 3.31.826 2.37 2.37a1.724 1.724 0 001.065 2.572c1.756.426 1.756 2.924 0 3.35a1.724 1.724 0 00-1.066 2.573c.94 1.543-.826 3.31-2.37 2.37a1.724 1.724 0 00-2.572 1.065c-.426 1.756-2.924 1.756-3.35 0a1.724 1.724 0 00-2.573-1.066c-1.543.94-3.31-.826-2.37-2.37a1.724 1.724 0 00-1.065-2.572c-1.756-.426-1.756-2.924 0-3.35a1.724 1.724 0 001.066-2.573c-.94-1.543.826-3.31 2.37-2.37.996.608 2.296.07 2.572-1.065z" />
+              <path stroke-linecap="round" stroke-linejoin="round" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z" />
+            </svg>
+          </button>
+        </div>
+      </div>
+
+      <!-- Barra KPI in tempo reale (Saldo Iniziale, Uscite, Entrate, Saldo Attuale) -->
+      <div class="bg-[#1e4966] px-3 py-2.5 grid grid-cols-4 gap-1.5 border-t border-white/10">
+        <button type="button" id="kpiInitialBtn" class="text-left bg-white/10 hover:bg-white/15 rounded-xl px-2 py-1.5 transition">
+          <div class="text-[10px] uppercase tracking-wider text-sky-200 font-medium truncate">Saldo iniz.</div>
+          <div id="kpiInitial" class="text-xs sm:text-sm font-bold text-white tabular-nums truncate">-731,16 €</div>
+        </button>
+
+        <div class="bg-white/10 rounded-xl px-2 py-1.5">
+          <div class="text-[10px] uppercase tracking-wider text-rose-200 font-medium truncate">Uscite mese</div>
+          <div id="kpiOut" class="text-xs sm:text-sm font-bold text-rose-200 tabular-nums truncate">0,00 €</div>
+        </div>
+
+        <div class="bg-white/10 rounded-xl px-2 py-1.5">
+          <div class="text-[10px] uppercase tracking-wider text-emerald-200 font-medium truncate">Entrate mese</div>
+          <div id="kpiIn" class="text-xs sm:text-sm font-bold text-emerald-200 tabular-nums truncate">0,00 €</div>
+        </div>
+
+        <div class="bg-white rounded-xl px-2 py-1.5 shadow-sm">
+          <div class="text-[10px] uppercase tracking-wider text-slate-500 font-semibold truncate">Saldo attuale</div>
+          <div id="kpiCurrent" class="text-xs sm:text-sm font-extrabold text-[#2a638a] tabular-nums truncate">-731,16 €</div>
+        </div>
+      </div>
+    </header>
+
+    <!-- Schede di navigazione principale (Nuovo Movimento / Movimenti & Rendiconto) -->
+    <nav class="px-3 pt-3 pb-1">
+      <div class="grid grid-cols-2 gap-2 bg-slate-200/80 p-1 rounded-2xl">
+        <button type="button" id="tabFormBtn"
+          class="py-2.5 px-3 rounded-xl text-sm font-bold transition flex items-center justify-center gap-2 bg-white text-[#2a638a] shadow-sm">
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M12 4v16m8-8H4" />
+          </svg>
+          <span>Nuovo movimento</span>
+        </button>
+        <button type="button" id="tabListBtn"
+          class="py-2.5 px-3 rounded-xl text-sm font-semibold transition flex items-center justify-center gap-2 text-slate-600 hover:text-slate-900">
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M4 6h16M4 10h16M4 14h16M4 18h16" />
+          </svg>
+          <span>Movimenti</span>
+          <span id="movementsBadge" class="px-1.5 py-0.5 text-[11px] font-bold rounded-full bg-[#2a638a] text-white tabular-nums">0</span>
+          <span id="pendingNavDot" class="hidden px-1.5 py-0.5 text-[10px] font-extrabold rounded-full bg-amber-500 text-white tabular-nums">0</span>
+        </button>
+      </div>
+    </nav>
+
+    <!-- SEZIONE 1: FORM INSERIMENTO RAPIDO -->
+    <main id="formSection" class="px-3 py-2 space-y-3.5 flex-1">
+      <form id="movementForm" class="bg-white rounded-3xl shadow-sm border border-slate-200/80 p-4 space-y-4">
+        <div class="flex items-center justify-between">
+          <h2 id="formTitle" class="text-sm font-bold text-slate-800 uppercase tracking-wide">Registra movimento</h2>
+          <button type="button" id="cancelEditBtn" class="hidden text-xs font-semibold text-rose-600 bg-rose-50 px-2.5 py-1 rounded-lg">
+            Annulla modifica
+          </button>
+        </div>
+
+        <!-- Selettore rapido Uscita / Entrata -->
+        <div class="grid grid-cols-2 gap-2.5">
+          <button type="button" id="typeOutBtn" data-type="uscita"
+            class="type-btn py-3 px-3 rounded-2xl border-2 font-bold text-sm flex items-center justify-center gap-2 transition active:scale-[0.98] border-rose-500 bg-rose-50 text-rose-700 shadow-sm">
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M19 9l-7 7-7-7" />
+            </svg>
+            <span>Uscita</span>
+          </button>
+
+          <button type="button" id="typeInBtn" data-type="entrata"
+            class="type-btn py-3 px-3 rounded-2xl border-2 font-semibold text-sm flex items-center justify-center gap-2 transition active:scale-[0.98] border-slate-200 bg-slate-50 text-slate-600">
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M5 15l7-7 7 7" />
+            </svg>
+            <span>Entrata</span>
+          </button>
+        </div>
+
+        <!-- Importo (€) e Data -->
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <div>
+            <label for="amountInput" class="block text-xs font-bold text-slate-600 uppercase tracking-wide mb-1.5">
+              Importo (€) *
+            </label>
+            <div class="relative">
+              <input type="text" inputmode="decimal" id="amountInput" placeholder="0,00" required
+                class="w-full text-xl font-extrabold tabular-nums bg-slate-50 border-2 border-slate-200 focus:border-[#2a638a] focus:bg-white rounded-2xl pl-4 pr-10 py-3 text-slate-900 placeholder-slate-400 focus:outline-none transition">
+              <span class="absolute right-3.5 top-1/2 -translate-y-1/2 text-base font-bold text-slate-400">€</span>
+            </div>
+          </div>
+
+          <div>
+            <label for="dateInput" class="block text-xs font-bold text-slate-600 uppercase tracking-wide mb-1.5">
+              Data *
+            </label>
+            <input type="date" id="dateInput" required
+              class="w-full text-sm font-semibold bg-slate-50 border-2 border-slate-200 focus:border-[#2a638a] focus:bg-white rounded-2xl px-3.5 py-3.5 text-slate-900 focus:outline-none transition">
+          </div>
+        </div>
+
+        <!-- Tipologia (Chip colorati + select accessibile) -->
+        <div>
+          <div class="flex items-center justify-between mb-1.5">
+            <label for="categorySelect" class="text-xs font-bold text-slate-600 uppercase tracking-wide">
+              Tipologia *
+            </label>
+            <span id="selectedCategoryPreview" class="text-[11px] font-semibold px-2 py-0.5 rounded-full"></span>
+          </div>
+
+          <!-- Chip cliccabili per uso rapido con una mano -->
+          <div id="categoryChips" class="grid grid-cols-2 sm:grid-cols-3 gap-2 mb-2"></div>
+
+          <select id="categorySelect" class="sr-only" aria-label="Tipologia movimento"></select>
+        </div>
+
+        <!-- Descrizione con suggerimenti rapidi toccabili -->
+        <div>
+          <label for="descInput" class="block text-xs font-bold text-slate-600 uppercase tracking-wide mb-1.5">
+            Descrizione *
+          </label>
+          <input type="text" id="descInput" placeholder="Es. Ricarica Sim Barca, Cambusa..." required
+            class="w-full text-sm font-medium bg-slate-50 border-2 border-slate-200 focus:border-[#2a638a] focus:bg-white rounded-2xl px-3.5 py-3 text-slate-900 placeholder-slate-400 focus:outline-none transition">
+
+          <!-- Suggerimenti rapidi in un tap -->
+          <div id="quickDescriptions" class="flex gap-1.5 overflow-x-auto no-scrollbar pt-2 pb-0.5"></div>
+        </div>
+
+        <!-- Note opzionali -->
+        <div>
+          <label for="notesInput" class="block text-xs font-bold text-slate-600 uppercase tracking-wide mb-1.5">
+            Note <span class="text-slate-400 font-normal lowercase">(opzionale)</span>
+          </label>
+          <input type="text" id="notesInput" placeholder="Dettaglio extra, ormeggio, ricevuta..."
+            class="w-full text-sm bg-slate-50 border border-slate-200 focus:border-[#2a638a] focus:bg-white rounded-2xl px-3.5 py-2.5 text-slate-800 placeholder-slate-400 focus:outline-none transition">
+        </div>
+
+        <!-- Pulsante azione principale intelligente (invio diretto online / salvataggio in coda se offline) -->
+        <div class="pt-1 space-y-2">
+          <button type="submit" id="saveAndSendDirectBtn"
+            class="w-full py-3.5 px-4 rounded-2xl bg-emerald-600 hover:bg-emerald-700 active:scale-[0.99] text-white font-bold text-base shadow-md shadow-emerald-600/25 transition flex items-center justify-center gap-2">
+            <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.3" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M12 19l9 2-9-18-9 18 9-2zm0 0v-8" />
+            </svg>
+            <span id="submitBtnText">Salva e scrivi su Fogli</span>
+          </button>
+
+          <p id="offlineHintText" class="text-[11px] text-center text-slate-500">
+            Se non hai connessione, il movimento viene salvato sul telefono e potrai inviarlo appena torni online.
+          </p>
+        </div>
+      </form>
+    </main>
+
+    <!-- SEZIONE 2: ELENCO MOVIMENTI, FILTRI E RENDICONTO PDF -->
+    <section id="listSection" class="hidden px-3 py-2 space-y-3 flex-1">
+
+      <!-- Banner Stato Sincronizzazione e Rendiconto PDF Mensile -->
+      <div id="syncStatusBanner" class="bg-white rounded-3xl border border-slate-200/80 p-3.5 shadow-sm space-y-3">
+        <div class="flex items-center justify-between gap-2">
+          <div class="flex items-center gap-2.5 min-w-0">
+            <div id="syncStatusIcon" class="w-9 h-9 rounded-2xl bg-amber-100 text-amber-700 flex items-center justify-center shrink-0">
+              <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z" />
+              </svg>
+            </div>
+            <div class="min-w-0">
+              <div id="pendingCounterTitle" class="text-sm font-extrabold text-slate-900 truncate">0 movimenti da trasferire su Fogli</div>
+              <div id="pendingCounterSub" class="text-[11px] text-slate-500 truncate">Tocca il badge su ogni riga per cambiare stato</div>
+            </div>
+          </div>
+
+          <button type="button" id="clearMonthBtn" class="text-xs font-semibold text-rose-600 hover:bg-rose-50 px-2.5 py-1.5 rounded-xl transition shrink-0">
+            Svuota mese
+          </button>
+        </div>
+
+        <!-- Pulsante Scarica Rendiconto PDF del mese selezionato in alto -->
+        <button type="button" id="exportPdfBtn"
+          class="w-full py-3.5 px-4 rounded-2xl bg-[#2a638a] hover:bg-[#1e4966] active:scale-[0.99] text-white font-extrabold text-xs sm:text-sm flex items-center justify-center gap-2 shadow-sm transition">
+          <svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" stroke-width="2.3" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M12 10v6m0 0l-3-3m3 3l3-3m2 8H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" />
+          </svg>
+          <span id="exportPdfBtnText">Scarica Rendiconto PDF — Novembre 2026</span>
+        </button>
+
+        <!-- Invio diretto a Google Apps Script per eventuali movimenti salvati offline -->
+        <button type="button" id="sendWebhookBtn"
+          class="hidden w-full py-3.5 px-4 rounded-2xl bg-emerald-600 hover:bg-emerald-700 active:scale-[0.99] text-white font-extrabold text-xs sm:text-sm flex items-center justify-center gap-2 shadow-sm transition">
+          <svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" stroke-width="2.3" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M12 19l9 2-9-18-9 18 9-2zm0 0v-8" />
+          </svg>
+          <span id="sendWebhookBtnText">Scrivi automaticamente i non trasferiti su Fogli Google</span>
+        </button>
+      </div>
+
+      <!-- Filtro rapido per Stato Sincronizzazione (Tutti / Da trasferire / Già trasferiti) -->
+      <div class="grid grid-cols-3 gap-1.5 bg-slate-200/80 p-1 rounded-2xl" id="syncFilterGroup">
+        <button type="button" data-sync-filter="ALL"
+          class="sync-filter-btn py-2 px-2 rounded-xl text-xs font-bold bg-white text-[#2a638a] shadow-sm transition">
+          Tutti
+        </button>
+        <button type="button" data-sync-filter="PENDING"
+          class="sync-filter-btn py-2 px-2 rounded-xl text-xs font-semibold text-slate-600 hover:text-slate-900 transition">
+          Da trasferire
+        </button>
+        <button type="button" data-sync-filter="TRANSFERRED"
+          class="sync-filter-btn py-2 px-2 rounded-xl text-xs font-semibold text-slate-600 hover:text-slate-900 transition">
+          Già trasferiti
+        </button>
+      </div>
+
+      <!-- Filtro rapido per Tipologia -->
+      <div class="flex gap-1.5 overflow-x-auto no-scrollbar pb-0.5" id="filterChipsContainer"></div>
+
+      <!-- Riepilogo per tipologia del mese corrente -->
+      <div id="categoryBreakdownCard" class="bg-white rounded-2xl border border-slate-200/80 p-3.5 shadow-sm">
+        <div class="flex items-center justify-between mb-2.5">
+          <div class="text-[11px] font-bold uppercase tracking-wider text-slate-500">Riepilogo uscite per tipologia</div>
+          <div id="categoryBreakdownTotal" class="text-[11px] font-bold text-slate-600 tabular-nums">0,00 €</div>
+        </div>
+        <div id="categoryBreakdownList" class="space-y-2 text-xs"></div>
+      </div>
+
+      <!-- Lista movimenti con saldo progressivo -->
+      <div id="movementsListContainer" class="space-y-2.5 pb-4"></div>
+
+      <!-- Banner ripristino dati di esempio se la lista è vuota -->
+      <div id="emptyStateBox" class="hidden bg-white rounded-3xl border border-dashed border-slate-300 p-6 text-center space-y-3">
+        <div class="w-12 h-12 rounded-2xl bg-[#e8f1f7] text-[#2a638a] flex items-center justify-center mx-auto">
+          <svg class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M9 17v-2m3 2v-4m3 4v-6m2 10H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" />
+          </svg>
+        </div>
+        <div>
+          <h3 class="text-sm font-bold text-slate-800">Nessun movimento in questo mese</h3>
+          <p class="text-xs text-slate-500 mt-1">Aggiungi una spesa o un'entrata dalla scheda "Nuovo movimento" oppure carica i dati di esempio di Novembre 2026.</p>
+        </div>
+        <button type="button" id="loadSampleBtn"
+          class="inline-flex items-center justify-center gap-1.5 px-4 py-2.5 rounded-xl bg-[#2a638a] text-white text-xs font-bold shadow-sm hover:bg-[#1e4966] transition">
+          Carica esempio Novembre 2026
+        </button>
+      </div>
+    </section>
+  </div>
+
+  <!-- Modale Impostazioni: Saldo Iniziale Mese, Webhook Fogli Google opzionale e Ripristino -->
+  <div id="settingsModal" class="hidden fixed inset-0 z-50 bg-slate-900/50 backdrop-blur-[2px] flex items-end sm:items-center justify-center p-0 sm:p-4">
+    <div class="bg-white w-full max-w-md rounded-t-3xl sm:rounded-3xl p-5 shadow-2xl space-y-4 max-h-[90vh] overflow-y-auto">
+      <div class="flex items-center justify-between border-b border-slate-100 pb-3">
+        <div>
+          <div class="flex items-center gap-2">
+            <h2 class="text-base font-extrabold text-slate-900">Impostazioni Prima Nota</h2>
+            <span class="text-[10px] font-bold px-2 py-0.5 rounded-full bg-[#e8f1f7] text-[#2a638a]">v2.6 · 28/11/2026</span>
+          </div>
+          <p id="settingsMonthLabel" class="text-xs text-slate-500"></p>
+        </div>
+        <button type="button" id="closeSettingsBtn" aria-label="Chiudi impostazioni"
+          class="p-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-600 transition">
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" />
+          </svg>
+        </button>
+      </div>
+
+      <!-- Saldo Iniziale del mese selezionato -->
+      <div>
+        <label for="initialBalanceInput" class="block text-xs font-bold text-slate-700 uppercase tracking-wide mb-1">
+          Saldo Iniziale del mese (€)
+        </label>
+        <p class="text-[11px] text-slate-500 mb-2">
+          Usa il segno meno per un saldo negativo (es. <span class="font-semibold">-731,16</span> per Novembre 2026).
+        </p>
+        <input type="text" inputmode="decimal" id="initialBalanceInput"
+          class="w-full text-base font-bold tabular-nums bg-slate-50 border-2 border-slate-200 focus:border-[#2a638a] focus:bg-white rounded-2xl px-3.5 py-2.5 text-slate-900 focus:outline-none">
+      </div>
+
+      <!-- URL Webhook Google Apps Script opzionale -->
+      <div class="pt-1 border-t border-slate-100">
+        <div class="flex items-center justify-between mb-1">
+          <label for="webhookUrlInput" class="block text-xs font-bold text-slate-700 uppercase tracking-wide">
+            Google Apps Script URL <span class="text-slate-400 font-normal lowercase">(opzionale)</span>
+          </label>
+          <div class="flex items-center gap-1.5">
+            <button type="button" id="pasteWebhookBtn"
+              class="text-[11px] font-bold text-[#2a638a] bg-[#e8f1f7] hover:bg-sky-100 px-2 py-1 rounded-lg transition">
+              Incolla
+            </button>
+            <button type="button" id="copyWebhookBtn"
+              class="text-[11px] font-bold text-slate-700 bg-slate-100 hover:bg-slate-200 px-2 py-1 rounded-lg transition">
+              Copia URL
+            </button>
+          </div>
+        </div>
+        <p class="text-[11px] text-slate-500 mb-2">
+          Incolla qui l'URL della tua Web App di Google Apps Script per scrivere direttamente sul tuo foglio Google.
+        </p>
+        <input type="text" id="webhookUrlInput" placeholder="https://script.google.com/macros/s/.../exec"
+          class="w-full text-xs font-mono bg-slate-50 border-2 border-slate-200 focus:border-[#2a638a] focus:bg-white rounded-xl px-3 py-2.5 text-slate-800 focus:outline-none select-all">
+
+        <!-- Protezione contro eliminazioni accidentali su Fogli Google -->
+        <label class="mt-3 flex items-start gap-2.5 p-2.5 rounded-xl bg-amber-50/80 border border-amber-200/80 cursor-pointer">
+          <input type="checkbox" id="allowRemoteDeleteCheckbox" class="mt-0.5 rounded text-[#2a638a] focus:ring-[#2a638a]">
+          <div class="text-[11px] leading-snug">
+            <span class="font-bold text-slate-800 block">Consenti eliminazione righe anche su Fogli Google</span>
+            <span class="text-slate-600">Se disattivato, il telefono può solo aggiungere movimenti senza mai cancellare dati dal foglio.</span>
+          </div>
+        </label>
+      </div>
+
+      <!-- Azioni rapide dati -->
+      <div class="pt-2 border-t border-slate-100 space-y-2.5">
+        <div class="flex items-center justify-between">
+          <span class="text-xs font-bold text-slate-700 uppercase tracking-wide">Protezione e Backup Dati</span>
+          <span id="storagePersistBadge" class="text-[11px] font-semibold px-2 py-0.5 rounded-full bg-slate-100 text-slate-600">
+            Verifica memoria...
+          </span>
+        </div>
+        <p class="text-[11px] text-slate-500">
+          Salva una copia completa di tutti i mesi e delle impostazioni nella cartella Download del Pixel (o su Google Drive privato) per non perderli mai.
+        </p>
+        <div class="grid grid-cols-2 gap-2">
+          <button type="button" id="exportBackupBtn"
+            class="py-2.5 px-3 rounded-xl bg-[#e8f1f7] hover:bg-sky-100 text-[#2a638a] text-xs font-bold border border-[#2a638a]/20 transition flex items-center justify-center gap-1.5">
+            <svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4" />
+            </svg>
+            <span>Esporta backup</span>
+          </button>
+
+          <button type="button" id="importBackupBtn"
+            class="py-2.5 px-3 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-bold border border-slate-200 transition flex items-center justify-center gap-1.5">
+            <svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-8l-4-4m0 0L8 8m4-4v12" />
+            </svg>
+            <span>Importa backup</span>
+          </button>
+        </div>
+        <input type="file" id="importBackupFileInput" accept=".json,application/json" class="hidden">
+      </div>
+
+      <div class="pt-2 border-t border-slate-100 flex items-center justify-between gap-2">
+        <button type="button" id="restoreSampleDataBtn"
+          class="py-2.5 px-3 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-600 text-xs font-semibold transition">
+          Ripristina esempio Nov 2026
+        </button>
+        <button type="button" id="saveSettingsBtn"
+          class="py-2.5 px-5 rounded-xl bg-[#2a638a] hover:bg-[#1e4966] text-white text-xs font-bold shadow-sm transition">
+          Salva impostazioni
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Modale di conferma sicura (evita tocchi accidentali su Elimina o Svuota mese) -->
+  <div id="confirmModal" class="hidden fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-[2px] flex items-center justify-center p-4">
+    <div class="bg-white w-full max-w-sm rounded-3xl p-5 shadow-2xl space-y-4">
+      <div class="space-y-1.5">
+        <h3 id="confirmModalTitle" class="text-base font-extrabold text-slate-900">Conferma operazione</h3>
+        <p id="confirmModalMessage" class="text-xs text-slate-600 leading-relaxed"></p>
+      </div>
+      <div class="grid grid-cols-2 gap-2.5 pt-1">
+        <button type="button" id="confirmCancelBtn"
+          class="py-2.5 px-3 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-bold transition">
+          Annulla
+        </button>
+        <button type="button" id="confirmProceedBtn"
+          class="py-2.5 px-3 rounded-xl bg-rose-600 hover:bg-rose-700 text-white text-xs font-bold shadow-sm transition">
+          Conferma
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Toast di notifica non bloccante -->
+  <div id="toastContainer" class="fixed bottom-5 left-1/2 -translate-x-1/2 z-50 pointer-events-none w-[92%] max-w-sm"></div>
+
+  <script>
+    /**
+     * PRIMA NOTA MOBILE
+     * Web app mobile-first per registrare movimenti di prima nota, sincronizzarli
+     * con Fogli Google tramite Apps Script e generare il rendiconto PDF mensile.
+     */
+
+    const STORAGE_KEY = 'prima_nota_mobile_v1';
+
+    // Configurazione categorie con colori distintivi ispirati alla Prima Nota
+    const CATEGORIES = [
+      {
+        name: 'Spese barca',
+        badgeClass: 'bg-amber-100 text-amber-900 border-amber-300',
+        activeChipClass: 'bg-amber-400 text-amber-950 border-amber-500 font-bold shadow-sm',
+        chipClass: 'bg-amber-50 text-amber-800 border-amber-200 hover:bg-amber-100',
+        defaultType: 'uscita'
+      },
+      {
+        name: 'Cambusa',
+        badgeClass: 'bg-sky-100 text-sky-900 border-sky-300',
+        activeChipClass: 'bg-sky-500 text-white border-sky-600 font-bold shadow-sm',
+        chipClass: 'bg-sky-50 text-sky-800 border-sky-200 hover:bg-sky-100',
+        defaultType: 'uscita'
+      },
+      {
+        name: 'Trasporto',
+        badgeClass: 'bg-emerald-100 text-emerald-900 border-emerald-300',
+        activeChipClass: 'bg-emerald-500 text-white border-emerald-600 font-bold shadow-sm',
+        chipClass: 'bg-emerald-50 text-emerald-800 border-emerald-200 hover:bg-emerald-100',
+        defaultType: 'uscita'
+      },
+      {
+        name: 'Pasto',
+        badgeClass: 'bg-cyan-100 text-cyan-950 border-cyan-300',
+        activeChipClass: 'bg-cyan-700 text-white border-cyan-800 font-bold shadow-sm',
+        chipClass: 'bg-cyan-50 text-cyan-900 border-cyan-200 hover:bg-cyan-100',
+        defaultType: 'uscita'
+      },
+      {
+        name: 'Entrate / Rimborsi',
+        badgeClass: 'bg-teal-100 text-teal-900 border-teal-300',
+        activeChipClass: 'bg-teal-600 text-white border-teal-700 font-bold shadow-sm',
+        chipClass: 'bg-teal-50 text-teal-800 border-teal-200 hover:bg-teal-100',
+        defaultType: 'entrata'
+      },
+      {
+        name: 'Altro',
+        badgeClass: 'bg-slate-200 text-slate-800 border-slate-300',
+        activeChipClass: 'bg-slate-700 text-white border-slate-800 font-bold shadow-sm',
+        chipClass: 'bg-slate-100 text-slate-700 border-slate-200 hover:bg-slate-200',
+        defaultType: 'uscita'
+      }
+    ];
+
+    // Suggerimenti rapidi di descrizione in un tap
+    const QUICK_DESCRIPTIONS = [
+      'Ricarica Sim Barca',
+      'Cambusa Supermercato',
+      'Trenitalia',
+      'Pranzo',
+      'Chiavetta servizi',
+      'Starlink',
+      'Farmacia'
+    ];
+
+    // Mesi disponibili (Novembre 2026 + prossimi 12 mesi fino a Novembre 2027)
+    const MONTHS = [
+      { key: '2026-11', label: 'Novembre 2026', defaultInitial: -731.16 },
+      { key: '2026-12', label: 'Dicembre 2026', defaultInitial: null },
+      { key: '2027-01', label: 'Gennaio 2027', defaultInitial: null },
+      { key: '2027-02', label: 'Febbraio 2027', defaultInitial: null },
+      { key: '2027-03', label: 'Marzo 2027', defaultInitial: null },
+      { key: '2027-04', label: 'Aprile 2027', defaultInitial: null },
+      { key: '2027-05', label: 'Maggio 2027', defaultInitial: null },
+      { key: '2027-06', label: 'Giugno 2027', defaultInitial: null },
+      { key: '2027-07', label: 'Luglio 2027', defaultInitial: null },
+      { key: '2027-08', label: 'Agosto 2027', defaultInitial: null },
+      { key: '2027-09', label: 'Settembre 2027', defaultInitial: null },
+      { key: '2027-10', label: 'Ottobre 2027', defaultInitial: null },
+      { key: '2027-11', label: 'Novembre 2027', defaultInitial: null }
+    ];
+
+    // Movimenti iniziali di esempio per Novembre 2026 (già contrassegnati come trasferiti su Fogli)
+    function getSampleNov2026Movements() {
+      return [
+        { id: 'm1', date: '2026-11-02', type: 'uscita', category: 'Spese barca', description: 'Ricarica Sim Barca', amount: 30.00, notes: '', transferred: true },
+        { id: 'm2', date: '2026-11-03', type: 'uscita', category: 'Spese barca', description: 'Ritiro Zattera San Giorgio di Nogaro', amount: 18.29, notes: '', transferred: true },
+        { id: 'm3', date: '2026-11-04', type: 'uscita', category: 'Pasto', description: 'Pranzo Flamingo', amount: 20.00, notes: '', transferred: true },
+        { id: 'm4', date: '2026-11-04', type: 'uscita', category: 'Trasporto', description: 'Trenitalia Rientro a casa', amount: 48.00, notes: '', transferred: true },
+        { id: 'm5', date: '2026-11-11', type: 'uscita', category: 'Trasporto', description: 'Trenitalia Manfredonia', amount: 29.00, notes: '', transferred: true },
+        { id: 'm6', date: '2026-11-11', type: 'uscita', category: 'Trasporto', description: 'Bus Foggia Manfredonia', amount: 3.40, notes: '', transferred: true },
+        { id: 'm7', date: '2026-11-11', type: 'uscita', category: 'Cambusa', description: 'Supermercato Titty', amount: 28.01, notes: '', transferred: true },
+        { id: 'm8', date: '2026-11-11', type: 'uscita', category: 'Cambusa', description: 'Farmacia', amount: 13.90, notes: '', transferred: true },
+        { id: 'm9', date: '2026-11-13', type: 'uscita', category: 'Cambusa', description: 'Supermercato Famila', amount: 70.55, notes: '', transferred: true },
+        { id: 'm10', date: '2026-11-16', type: 'uscita', category: 'Spese barca', description: 'Ricarica chiavetta servizi', amount: 100.00, notes: '', transferred: true },
+        { id: 'm11', date: '2026-11-17', type: 'uscita', category: 'Spese barca', description: 'GBC', amount: 3.80, notes: '', transferred: true },
+        { id: 'm12', date: '2026-11-17', type: 'uscita', category: 'Spese barca', description: 'Prima attivazione Starlink', amount: 22.50, notes: '', transferred: true }
+      ];
+    }
+
+    // Stato iniziale dell'applicazione
+    function getDefaultState() {
+      const monthsData = {};
+      MONTHS.forEach((m) => {
+        monthsData[m.key] = {
+          initialBalance: m.defaultInitial !== null ? m.defaultInitial : 0,
+          customInitial: m.defaultInitial !== null,
+          movements: m.key === '2026-11' ? getSampleNov2026Movements() : []
+        };
+      });
+      return {
+        currentMonth: '2026-11',
+        webhookUrl: '',
+        allowRemoteDelete: false,
+        pendingDeletes: [],
+        months: monthsData
+      };
+    }
+
+    // Carica stato da localStorage con gestione sicura degli errori
+    function loadState() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (!raw) return getDefaultState();
+        const parsed = JSON.parse(raw);
+        const base = getDefaultState();
+        if (parsed.currentMonth && base.months[parsed.currentMonth]) {
+          base.currentMonth = parsed.currentMonth;
+        }
+        if (typeof parsed.webhookUrl === 'string') {
+          base.webhookUrl = parsed.webhookUrl;
+        }
+        if (typeof parsed.allowRemoteDelete === 'boolean') {
+          base.allowRemoteDelete = parsed.allowRemoteDelete;
+        }
+        if (Array.isArray(parsed.pendingDeletes)) {
+          base.pendingDeletes = parsed.pendingDeletes;
+        }
+        MONTHS.forEach((m) => {
+          if (parsed.months && parsed.months[m.key]) {
+            base.months[m.key] = {
+              initialBalance: typeof parsed.months[m.key].initialBalance === 'number'
+                ? parsed.months[m.key].initialBalance
+                : base.months[m.key].initialBalance,
+              customInitial: Boolean(parsed.months[m.key].customInitial),
+              movements: Array.isArray(parsed.months[m.key].movements)
+                ? parsed.months[m.key].movements
+                : base.months[m.key].movements
+            };
+          }
+        });
+        return base;
+      } catch (e) {
+        console.warn('Impossibile leggere lo stato salvato, uso valori predefiniti:', e);
+        return getDefaultState();
+      }
+    }
+
+    // Salva stato corrente in localStorage
+    function saveState() {
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+      } catch (e) {
+        console.warn('Impossibile salvare in localStorage:', e);
+      }
+    }
+
+    // Stato globale applicazione e form
+    let state = loadState();
+    let activeTab = 'form';
+    let activeCategoryFilter = 'TUTTE';
+    let activeSyncFilter = 'ALL';
+    let editingMovementId = null;
+    let editingOriginalMovement = null;
+    const formState = {
+      type: 'uscita',
+      category: 'Spese barca'
+    };
+
+    function round2(num) {
+      return Math.round((Number(num) + Number.EPSILON) * 100) / 100;
+    }
+
+    function parseDecimal(val) {
+      if (typeof val === 'number') return val;
+      if (!val) return NaN;
+      const cleaned = String(val)
+        .trim()
+        .replace(/€/g, '')
+        .replace(/\s+/g, '')
+        .replace(/\.(?=\d{3}(?:[,.]|$))/g, '')
+        .replace(',', '.');
+      return Number(cleaned);
+    }
+
+    function formatEuro(num, withSymbol = true) {
+      const n = Number(num) || 0;
+      const formatted = n.toLocaleString('it-IT', {
+        minimumFractionDigits: 2,
+        maximumFractionDigits: 2
+      });
+      return withSymbol ? `${formatted} €` : formatted;
+    }
+
+    function formatDateIt(isoDate) {
+      if (!isoDate) return '';
+      const parts = String(isoDate).split('-');
+      if (parts.length !== 3) return isoDate;
+      return `${parts[2]}/${parts[1]}/${parts[0]}`;
+    }
+
+    function getDefaultDateForMonth(monthKey) {
+      const now = new Date();
+      const currentIsoMonth = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}`;
+      if (monthKey === currentIsoMonth) {
+        return `${monthKey}-${String(now.getDate()).padStart(2, '0')}`;
+      }
+      return `${monthKey}-01`;
+    }
+
+    function getEffectiveInitialBalance(monthKey) {
+      const idx = MONTHS.findIndex((m) => m.key === monthKey);
+      if (idx <= 0) {
+        return state.months[monthKey] ? state.months[monthKey].initialBalance : 0;
+      }
+      const currentData = state.months[monthKey];
+      if (currentData && currentData.customInitial) {
+        return currentData.initialBalance;
+      }
+      const prevKey = MONTHS[idx - 1].key;
+      return computeMonthSummary(prevKey).finalBalance;
+    }
+
+    function computeMonthSummary(monthKey) {
+      const monthData = state.months[monthKey] || { initialBalance: 0, movements: [] };
+      const initialBalance = round2(getEffectiveInitialBalance(monthKey));
+
+      const sorted = [...monthData.movements].sort((a, b) => a.date.localeCompare(b.date));
+      let running = initialBalance;
+      let totalIn = 0;
+      let totalOut = 0;
+
+      const enriched = sorted.map((m) => {
+        const amt = round2(Math.abs(Number(m.amount) || 0));
+        const income = m.type === 'entrata' ? amt : 0;
+        const expense = m.type === 'uscita' ? amt : 0;
+        totalIn = round2(totalIn + income);
+        totalOut = round2(totalOut + expense);
+        running = round2(running + income - expense);
+
+        return {
+          ...m,
+          amount: amt,
+          income,
+          expense,
+          runningBalance: running
+        };
+      });
+
+      return {
+        initialBalance,
+        totalIn,
+        totalOut,
+        finalBalance: running,
+        movements: enriched
+      };
+    }
+
+    function copyToClipboard(text, successMsg) {
+      if (navigator.clipboard && typeof navigator.clipboard.writeText === 'function') {
+        navigator.clipboard.writeText(text)
+          .then(() => showToast(successMsg, 'success'))
+          .catch(() => fallbackCopy(text, successMsg));
+      } else {
+        fallbackCopy(text, successMsg);
+      }
+    }
+
+    // Genera e scarica il Rendiconto PDF Mensile del mese attivo (senza colonna percentuali)
+    function generateMonthlyPdfReport() {
+      if (!window.jspdf || !window.jspdf.jsPDF) {
+        showToast('Libreria PDF non ancora caricata: controlla la connessione e riprova', 'error');
+        return;
+      }
+
+      const monthMeta = MONTHS.find((m) => m.key === state.currentMonth);
+      const monthLabel = monthMeta ? monthMeta.label : state.currentMonth;
+      const summary = computeMonthSummary(state.currentMonth);
+
+      const { jsPDF } = window.jspdf;
+      const doc = new jsPDF({ orientation: 'portrait', unit: 'mm', format: 'a4' });
+
+      const now = new Date();
+      const generatedAt = `${String(now.getDate()).padStart(2, '0')}/${String(now.getMonth() + 1).padStart(2, '0')}/${now.getFullYear()} ${String(now.getHours()).padStart(2, '0')}:${String(now.getMinutes()).padStart(2, '0')}`;
+
+      // Intestazione documento
+      doc.setFillColor(42, 99, 138);
+      doc.rect(0, 0, 210, 28, 'F');
+
+      doc.setTextColor(255, 255, 255);
+      doc.setFont('helvetica', 'bold');
+      doc.setFontSize(16);
+      doc.text(`RENDICONTO PRIMA NOTA — ${monthLabel.toUpperCase()}`, 14, 13);
+
+      doc.setFont('helvetica', 'normal');
+      doc.setFontSize(9.5);
+      doc.text(`Generato il ${generatedAt}  ·  Totale movimenti registrati: ${summary.movements.length}`, 14, 21);
+
+      // 1. Riepilogo Saldi del mese
+      doc.setTextColor(30, 41, 59);
+      doc.setFont('helvetica', 'bold');
+      doc.setFontSize(11);
+      doc.text('1. RIEPILOGO SALDI DEL MESE', 14, 38);
+
+      doc.autoTable({
+        startY: 41,
+        head: [['Saldo Iniziale', 'Totale Entrate', 'Totale Uscite', 'SALDO FINALE']],
+        body: [[
+          formatEuro(summary.initialBalance),
+          formatEuro(summary.totalIn),
+          formatEuro(summary.totalOut),
+          formatEuro(summary.finalBalance)
+        ]],
+        theme: 'grid',
+        styles: {
+          font: 'helvetica',
+          fontSize: 10,
+          halign: 'center',
+          cellPadding: 4
+        },
+        headStyles: {
+          fillColor: [232, 241, 247],
+          textColor: [30, 73, 102],
+          fontStyle: 'bold'
+        },
+        bodyStyles: {
+          fontStyle: 'bold',
+          fontSize: 11,
+          textColor: [15, 23, 42]
+        },
+        didParseCell: function(data) {
+          if (data.section === 'body' && data.column.index === 3) {
+            data.cell.styles.textColor = summary.finalBalance < 0 ? [185, 28, 28] : [21, 128, 61];
+          }
+        }
+      });
+
+      // 2. Riepilogo Uscite per Tipologia (senza percentuali)
+      const afterSaldiY = doc.lastAutoTable.finalY + 10;
+      doc.setTextColor(30, 41, 59);
+      doc.setFont('helvetica', 'bold');
+      doc.setFontSize(11);
+      doc.text('2. RIEPILOGO USCITE PER TIPOLOGIA', 14, afterSaldiY);
+
+      const expenseByCat = {};
+      CATEGORIES.forEach((c) => { expenseByCat[c.name] = 0; });
+      summary.movements.forEach((m) => {
+        if (m.type === 'uscita') {
+          expenseByCat[m.category] = round2((expenseByCat[m.category] || 0) + m.amount);
+        }
+      });
+
+      const catRows = CATEGORIES
+        .filter((c) => c.name !== 'Entrate / Rimborsi')
+        .map((c) => [c.name, formatEuro(expenseByCat[c.name] || 0)]);
+
+      catRows.push(['TOTALE USCITE', formatEuro(summary.totalOut)]);
+
+      doc.autoTable({
+        startY: afterSaldiY + 3,
+        head: [['Tipologia', 'Importo Uscite']],
+        body: catRows,
+        theme: 'striped',
+        styles: {
+          font: 'helvetica',
+          fontSize: 9.5,
+          cellPadding: 3
+        },
+        headStyles: {
+          fillColor: [42, 99, 138],
+          textColor: [255, 255, 255],
+          fontStyle: 'bold'
+        },
+        columnStyles: {
+          0: { halign: 'left' },
+          1: { halign: 'right', fontStyle: 'bold' }
+        },
+        didParseCell: function(data) {
+          if (data.section === 'body' && data.row.index === catRows.length - 1) {
+            data.cell.styles.fontStyle = 'bold';
+            data.cell.styles.fillColor = [232, 241, 247];
+            data.cell.styles.textColor = [30, 73, 102];
+          }
+        }
+      });
+
+      // 3. Dettaglio Movimenti in ordine cronologico
+      const afterCatY = doc.lastAutoTable.finalY + 10;
+      doc.setTextColor(30, 41, 59);
+      doc.setFont('helvetica', 'bold');
+      doc.setFontSize(11);
+      doc.text('3. DETTAGLIO MOVIMENTI IN ORDINE CRONOLOGICO', 14, afterCatY);
+
+      const movRows = summary.movements.length > 0
+        ? summary.movements.map((m) => [
+            formatDateIt(m.date),
+            m.category,
+            m.description,
+            m.income ? formatEuro(m.income) : '—',
+            m.expense ? formatEuro(m.expense) : '—',
+            formatEuro(m.runningBalance),
+            m.notes || ''
+          ])
+        : [['—', '—', 'Nessun movimento registrato in questo mese', '—', '—', formatEuro(summary.initialBalance), '']];
+
+      doc.autoTable({
+        startY: afterCatY + 3,
+        head: [['Data', 'Tipologia', 'Descrizione', 'Entrate', 'Uscite', 'Saldo', 'Note']],
+        body: movRows,
+        theme: 'grid',
+        styles: {
+          font: 'helvetica',
+          fontSize: 8.5,
+          cellPadding: 2.5,
+          overflow: 'linebreak'
+        },
+        headStyles: {
+          fillColor: [42, 99, 138],
+          textColor: [255, 255, 255],
+          fontStyle: 'bold'
+        },
+        columnStyles: {
+          0: { cellWidth: 21, halign: 'center' },
+          1: { cellWidth: 26 },
+          2: { cellWidth: 46 },
+          3: { cellWidth: 21, halign: 'right' },
+          4: { cellWidth: 21, halign: 'right' },
+          5: { cellWidth: 24, halign: 'right', fontStyle: 'bold' },
+          6: { cellWidth: 23 }
+        }
+      });
+
+      const fileName = `Rendiconto-Prima-Nota-${monthLabel.replace(/\s+/g, '-')}.pdf`;
+      doc.save(fileName);
+      showToast(`Rendiconto PDF "${fileName}" scaricato!`, 'success');
+    }
+
+    // Alterna manualmente lo stato "Trasferito su Fogli" / "Da incollare su Fogli" su un singolo movimento
+    function toggleMovementTransferred(id) {
+      const monthObj = state.months[state.currentMonth];
+      let nextState = false;
+      monthObj.movements = monthObj.movements.map((m) => {
+        if (m.id === id) {
+          nextState = !Boolean(m.transferred);
+          return { ...m, transferred: nextState };
+        }
+        return m;
+      });
+      saveState();
+      renderHeaderAndKpis();
+      renderMovementsSection();
+      showToast(
+        nextState ? 'Segnato come già trasferito su Fogli' : 'Segnato come da trasferire su Fogli',
+        'info'
+      );
+    }
+
+    // Invia la richiesta di eliminazione di una singola riga a Google Apps Script (o la accoda se offline)
+    async function sendDeleteToWebhook(movement, isQueueRetry = false) {
+      if (!state.webhookUrl || !state.webhookUrl.trim()) return;
+
+      if (!navigator.onLine) {
+        if (!isQueueRetry) {
+          state.pendingDeletes = Array.isArray(state.pendingDeletes) ? state.pendingDeletes : [];
+          state.pendingDeletes.push(movement);
+          saveState();
+          showToast('Eliminato sul telefono (verrà rimosso da Fogli alla prossima sincronizzazione)', 'info');
+        }
+        return;
+      }
+
+      try {
+        await fetch(state.webhookUrl.trim(), {
+          method: 'POST',
+          mode: 'no-cors',
+          headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+          body: JSON.stringify({
+            action: 'delete',
+            movement: movement
+          })
+        });
+        if (!isQueueRetry) {
+          showToast('Movimento eliminato anche da Fogli Google!', 'success');
+        }
+      } catch (err) {
+        if (!isQueueRetry) {
+          state.pendingDeletes = Array.isArray(state.pendingDeletes) ? state.pendingDeletes : [];
+          state.pendingDeletes.push(movement);
+          saveState();
+          showToast('Eliminato sul telefono; verrà rimosso da Fogli appena torna connessione', 'info');
+        }
+      }
+    }
+
+    // Invia i movimenti non ancora trasferiti del mese a Google Apps Script e li segna trasferiti
+    async function sendPendingToWebhook(singleItem = null) {
+      if (!state.webhookUrl) {
+        showToast('Configura prima l\'URL Apps Script nelle Impostazioni', 'error');
+        return;
+      }
+      const summary = computeMonthSummary(state.currentMonth);
+      const toSend = singleItem ? [singleItem] : summary.movements.filter((m) => !m.transferred);
+
+      if (toSend.length === 0) {
+        showToast('Nessun movimento nuovo da inviare a Fogli Google', 'info');
+        return;
+      }
+
+      try {
+        await fetch(state.webhookUrl.trim(), {
+          method: 'POST',
+          mode: 'no-cors',
+          headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+          body: JSON.stringify({
+            month: state.currentMonth,
+            movements: toSend
+          })
+        });
+
+        const sentIds = new Set(toSend.map((item) => item.id));
+        const monthObj = state.months[state.currentMonth];
+        monthObj.movements = monthObj.movements.map((m) =>
+          sentIds.has(m.id) ? { ...m, transferred: true } : m
+        );
+        saveState();
+        renderHeaderAndKpis();
+        if (activeTab === 'list') renderMovementsSection();
+
+        showToast(
+          toSend.length === 1
+            ? 'Movimento scritto automaticamente su Fogli!'
+            : `${toSend.length} movimenti scritti automaticamente su Fogli!`,
+          'success'
+        );
+      } catch (err) {
+        showToast('Errore di connessione verso Fogli Google', 'error');
+      }
+    }
+
+    // Sincronizzazione bidirezionale tra Telefono e Foglio Google (PC)
+    async function syncBidirectionalWithSheet() {
+      if (!state.webhookUrl || !state.webhookUrl.trim()) {
+        openSettingsModal();
+        showToast('Incolla qui l\'URL di Google Apps Script della Barca', 'info');
+        return;
+      }
+      if (!navigator.onLine) {
+        showToast('Connessione assente: riprova quando sei online', 'error');
+        return;
+      }
+
+      const syncIcon = document.getElementById('syncIconSvg');
+      if (syncIcon) syncIcon.classList.add('animate-spin');
+
+      try {
+        if (Array.isArray(state.pendingDeletes) && state.pendingDeletes.length > 0) {
+          const queue = [...state.pendingDeletes];
+          state.pendingDeletes = [];
+          for (const delItem of queue) {
+            await sendDeleteToWebhook(delItem, true);
+          }
+          saveState();
+        }
+
+        const summary = computeMonthSummary(state.currentMonth);
+        const pending = summary.movements.filter((m) => !m.transferred);
+        if (pending.length > 0) {
+          await sendPendingToWebhook(null);
+        }
+
+        showToast('Allineamento dati da Fogli Google...', 'info');
+        const urlWithParam = `${state.webhookUrl.trim()}?month=${encodeURIComponent(state.currentMonth)}`;
+        const response = await fetch(urlWithParam, { method: 'GET' });
+        const result = await response.json();
+
+        if (result && result.status === 'ok' && Array.isArray(result.movements)) {
+          const monthObj = state.months[state.currentMonth];
+          const stillPending = monthObj.movements.filter((m) => !m.transferred);
+          monthObj.movements = [...result.movements, ...stillPending];
+          if (typeof result.initialBalance === 'number' && !isNaN(result.initialBalance) && result.initialBalance !== 0) {
+            monthObj.initialBalance = round2(result.initialBalance);
+            monthObj.customInitial = true;
+          } else if (state.currentMonth === '2026-11' && monthObj.initialBalance === 0) {
+            monthObj.initialBalance = -731.16;
+            monthObj.customInitial = true;
+          }
+          saveState();
+          renderHeaderAndKpis();
+          if (activeTab === 'list') renderMovementsSection();
+          showToast('Telefono e PC sincronizzati con Fogli Google!', 'success');
+        } else {
+          showToast(result && result.message ? result.message : 'Risposta non valida da Fogli Google', 'error');
+        }
+      } catch (err) {
+        console.error('Errore sincronizzazione:', err);
+        showToast('Assicurati di aver aggiornato il deployment Apps Script (Nuova versione)', 'error');
+      } finally {
+        if (syncIcon) syncIcon.classList.remove('animate-spin');
+      }
+    }
+
+    function fallbackCopy(text, successMsg) {
+      try {
+        const ta = document.createElement('textarea');
+        ta.value = text;
+        ta.setAttribute('readonly', '');
+        ta.style.position = 'fixed';
+        ta.style.top = '-9999px';
+        document.body.appendChild(ta);
+        ta.select();
+        document.execCommand('copy');
+        document.body.removeChild(ta);
+        showToast(successMsg, 'success');
+      } catch (err) {
+        showToast('Impossibile copiare automaticamente', 'error');
+      }
+    }
+
+    function showToast(message, variant = 'info') {
+      const container = document.getElementById('toastContainer');
+      const colorMap = {
+        success: 'bg-slate-900 text-white border-emerald-400',
+        error: 'bg-rose-700 text-white border-rose-300',
+        info: 'bg-[#2a638a] text-white border-sky-300'
+      };
+      const el = document.createElement('div');
+      el.className = `animate-toast px-4 py-3 rounded-2xl border-l-4 shadow-xl text-xs sm:text-sm font-semibold flex items-center justify-between ${colorMap[variant] || colorMap.info}`;
+      el.textContent = message;
+      container.innerHTML = '';
+      container.appendChild(el);
+      setTimeout(() => {
+        if (el.parentNode) el.remove();
+      }, 2600);
+    }
+
+    function renderMonthSelector() {
+      const sel = document.getElementById('monthSelector');
+      sel.innerHTML = MONTHS.map((m) =>
+        `<option value="${m.key}" ${m.key === state.currentMonth ? 'selected' : ''}>${m.label}</option>`
+      ).join('');
+    }
+
+    function renderCategoryControls() {
+      const chipsContainer = document.getElementById('categoryChips');
+      const selectEl = document.getElementById('categorySelect');
+
+      selectEl.innerHTML = CATEGORIES.map((c) =>
+        `<option value="${c.name}">${c.name}</option>`
+      ).join('');
+      selectEl.value = formState.category;
+
+      chipsContainer.innerHTML = CATEGORIES.map((cat) => {
+        const isSelected = formState.category === cat.name;
+        return `
+          <button type="button" data-category="${cat.name}"
+            class="cat-chip py-2.5 px-2.5 rounded-xl border text-xs transition active:scale-[0.98] text-center truncate ${isSelected ? cat.activeChipClass : cat.chipClass}">
+            ${cat.name}
+          </button>
+        `;
+      }).join('');
+
+      const catObj = CATEGORIES.find((c) => c.name === formState.category) || CATEGORIES[0];
+      const previewBadge = document.getElementById('selectedCategoryPreview');
+      previewBadge.className = `text-[11px] font-bold px-2 py-0.5 rounded-full border ${catObj.badgeClass}`;
+      previewBadge.textContent = catObj.name;
+
+      chipsContainer.querySelectorAll('.cat-chip').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          const chosen = btn.getAttribute('data-category');
+          formState.category = chosen;
+          const meta = CATEGORIES.find((c) => c.name === chosen);
+          if (meta && !editingMovementId) {
+            setMovementType(meta.defaultType);
+          }
+          renderCategoryControls();
+        });
+      });
+    }
+
+    function renderQuickDescriptions() {
+      const container = document.getElementById('quickDescriptions');
+      container.innerHTML = QUICK_DESCRIPTIONS.map((desc) => `
+        <button type="button" data-desc="${desc}"
+          class="quick-desc-btn shrink-0 px-3 py-1.5 rounded-full bg-slate-100 hover:bg-[#e8f1f7] hover:text-[#2a638a] text-slate-700 text-xs font-medium border border-slate-200/80 transition active:scale-95">
+          ${desc}
+        </button>
+      `).join('');
+
+      container.querySelectorAll('.quick-desc-btn').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          const input = document.getElementById('descInput');
+          input.value = btn.getAttribute('data-desc');
+          input.focus();
+        });
+      });
+    }
+
+    function setMovementType(type) {
+      formState.type = type;
+      const outBtn = document.getElementById('typeOutBtn');
+      const inBtn = document.getElementById('typeInBtn');
+
+      if (type === 'uscita') {
+        outBtn.className = 'type-btn py-3 px-3 rounded-2xl border-2 font-bold text-sm flex items-center justify-center gap-2 transition active:scale-[0.98] border-rose-500 bg-rose-50 text-rose-700 shadow-sm';
+        inBtn.className = 'type-btn py-3 px-3 rounded-2xl border-2 font-semibold text-sm flex items-center justify-center gap-2 transition active:scale-[0.98] border-slate-200 bg-slate-50 text-slate-600';
+      } else {
+        inBtn.className = 'type-btn py-3 px-3 rounded-2xl border-2 font-bold text-sm flex items-center justify-center gap-2 transition active:scale-[0.98] border-emerald-500 bg-emerald-50 text-emerald-700 shadow-sm';
+        outBtn.className = 'type-btn py-3 px-3 rounded-2xl border-2 font-semibold text-sm flex items-center justify-center gap-2 transition active:scale-[0.98] border-slate-200 bg-slate-50 text-slate-600';
+      }
+    }
+
+    function renderHeaderAndKpis() {
+      const summary = computeMonthSummary(state.currentMonth);
+      const monthMeta = MONTHS.find((m) => m.key === state.currentMonth);
+      const monthLabel = monthMeta ? monthMeta.label : state.currentMonth;
+
+      document.getElementById('kpiInitial').textContent = formatEuro(summary.initialBalance);
+      document.getElementById('kpiOut').textContent = formatEuro(summary.totalOut);
+      document.getElementById('kpiIn').textContent = formatEuro(summary.totalIn);
+
+      const currentEl = document.getElementById('kpiCurrent');
+      currentEl.textContent = formatEuro(summary.finalBalance);
+      currentEl.className = `text-xs sm:text-sm font-extrabold tabular-nums truncate ${
+        summary.finalBalance < 0 ? 'text-rose-700' : 'text-[#2a638a]'
+      }`;
+
+      document.getElementById('movementsBadge').textContent = String(summary.movements.length);
+
+      const pdfBtnText = document.getElementById('exportPdfBtnText');
+      if (pdfBtnText) {
+        pdfBtnText.textContent = `Scarica Rendiconto PDF — ${monthLabel}`;
+      }
+
+      const pendingCount = summary.movements.filter((m) => !m.transferred).length;
+      const pendingNavDot = document.getElementById('pendingNavDot');
+      if (pendingCount > 0) {
+        pendingNavDot.textContent = `${pendingCount} da inviare`;
+        pendingNavDot.classList.remove('hidden');
+      } else {
+        pendingNavDot.classList.add('hidden');
+      }
+
+      const hasWebhook = Boolean(state.webhookUrl && state.webhookUrl.trim().length > 0);
+      const webhookBtn = document.getElementById('sendWebhookBtn');
+      const webhookBtnText = document.getElementById('sendWebhookBtnText');
+      const offlineHint = document.getElementById('offlineHintText');
+      if (hasWebhook) {
+        if (pendingCount > 0) {
+          webhookBtn.classList.remove('hidden');
+          if (webhookBtnText) webhookBtnText.textContent = `Scrivi ora ${pendingCount} non trasferit${pendingCount === 1 ? 'o' : 'i'} su Fogli Google`;
+        } else {
+          webhookBtn.classList.add('hidden');
+        }
+        if (offlineHint) {
+          offlineHint.textContent = navigator.onLine
+            ? 'Invio diretto attivo: se perdi connessione, resta salvato per essere inviato dopo.'
+            : 'Sei offline: il movimento verrà salvato sul telefono e verrà inviato appena torni online.';
+        }
+      } else {
+        if (pendingCount > 0) {
+          webhookBtn.classList.remove('hidden');
+          if (webhookBtnText) webhookBtnText.textContent = 'Collega URL Apps Script per inviare a Fogli Google';
+        } else {
+          webhookBtn.classList.add('hidden');
+        }
+        if (offlineHint) {
+          offlineHint.textContent = 'Tocca l\'ingranaggio in alto per incollare l\'URL Apps Script della Barca.';
+        }
+      }
+    }
+
+    function renderMovementsSection() {
+      const summary = computeMonthSummary(state.currentMonth);
+      const filterContainer = document.getElementById('filterChipsContainer');
+      const listContainer = document.getElementById('movementsListContainer');
+      const emptyBox = document.getElementById('emptyStateBox');
+      const breakdownList = document.getElementById('categoryBreakdownList');
+      const breakdownTotalEl = document.getElementById('categoryBreakdownTotal');
+
+      const pendingMovements = summary.movements.filter((m) => !m.transferred);
+      const pendingCount = pendingMovements.length;
+      const pendingTitleEl = document.getElementById('pendingCounterTitle');
+      const pendingSubEl = document.getElementById('pendingCounterSub');
+      const syncIconEl = document.getElementById('syncStatusIcon');
+
+      if (pendingCount > 0) {
+        pendingTitleEl.textContent = pendingCount === 1
+          ? '1 movimento in attesa di invio su Fogli'
+          : `${pendingCount} movimenti in attesa di invio su Fogli`;
+        pendingSubEl.textContent = 'Pronto per essere trasmesso appena sei connesso';
+        syncIconEl.className = 'w-9 h-9 rounded-2xl bg-amber-100 text-amber-700 flex items-center justify-center shrink-0';
+      } else {
+        pendingTitleEl.textContent = 'Tutti i movimenti sono allineati con Fogli';
+        pendingSubEl.textContent = 'Nessuna riga in sospeso in questo mese';
+        syncIconEl.className = 'w-9 h-9 rounded-2xl bg-emerald-100 text-emerald-700 flex items-center justify-center shrink-0';
+      }
+
+      document.querySelectorAll('.sync-filter-btn').forEach((btn) => {
+        const key = btn.getAttribute('data-sync-filter');
+        const isActive = activeSyncFilter === key;
+        btn.className = isActive
+          ? 'sync-filter-btn py-2 px-2 rounded-xl text-xs font-bold bg-white text-[#2a638a] shadow-sm transition'
+          : 'sync-filter-btn py-2 px-2 rounded-xl text-xs font-semibold text-slate-600 hover:text-slate-900 transition';
+      });
+
+      const filterOptions = ['TUTTE', ...CATEGORIES.map((c) => c.name)];
+      filterContainer.innerHTML = filterOptions.map((catName) => {
+        const active = activeCategoryFilter === catName;
+        return `
+          <button type="button" data-filter="${catName}"
+            class="filter-chip shrink-0 px-3 py-1.5 rounded-full text-xs font-semibold border transition ${
+              active
+                ? 'bg-[#2a638a] text-white border-[#2a638a] shadow-sm'
+                : 'bg-white text-slate-600 border-slate-200 hover:bg-slate-50'
+            }">
+            ${catName === 'TUTTE' ? 'Tutte le voci' : catName}
+          </button>
+        `;
+      }).join('');
+
+      filterContainer.querySelectorAll('.filter-chip').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          activeCategoryFilter = btn.getAttribute('data-filter');
+          renderMovementsSection();
+        });
+      });
+
+      // Riepilogo uscite per tipologia (senza percentuali)
+      const expenseByCat = {};
+      CATEGORIES.forEach((c) => { expenseByCat[c.name] = 0; });
+      summary.movements.forEach((m) => {
+        if (m.type === 'uscita') {
+          expenseByCat[m.category] = round2((expenseByCat[m.category] || 0) + m.amount);
+        }
+      });
+
+      breakdownTotalEl.textContent = formatEuro(summary.totalOut);
+
+      breakdownList.innerHTML = CATEGORIES.filter((c) => c.name !== 'Entrate / Rimborsi').map((cat) => {
+        const val = expenseByCat[cat.name] || 0;
+        const barWidth = summary.totalOut > 0 ? Math.round((val / summary.totalOut) * 100) : 0;
+        return `
+          <div class="bg-slate-50 rounded-xl px-3 py-2 border border-slate-100 space-y-1">
+            <div class="flex items-center justify-between gap-2">
+              <span class="truncate font-semibold text-slate-700">${cat.name}</span>
+              <span class="font-bold text-slate-900 shrink-0 tabular-nums">${formatEuro(val)}</span>
+            </div>
+            <div class="w-full h-1.5 bg-slate-200/80 rounded-full overflow-hidden">
+              <div class="h-full bg-[#2a638a] rounded-full transition-all duration-300" style="width: ${barWidth}%"></div>
+            </div>
+          </div>
+        `;
+      }).join('');
+
+      const filtered = summary.movements.filter((m) => {
+        const matchCat = activeCategoryFilter === 'TUTTE' || m.category === activeCategoryFilter;
+        const matchSync =
+          activeSyncFilter === 'ALL' ||
+          (activeSyncFilter === 'PENDING' && !m.transferred) ||
+          (activeSyncFilter === 'TRANSFERRED' && m.transferred);
+        return matchCat && matchSync;
+      });
+
+      if (summary.movements.length === 0) {
+        listContainer.innerHTML = '';
+        emptyBox.classList.remove('hidden');
+        return;
+      }
+
+      emptyBox.classList.add('hidden');
+
+      if (filtered.length === 0) {
+        listContainer.innerHTML = `
+          <div class="bg-white rounded-2xl border border-slate-200 p-5 text-center text-xs text-slate-500">
+            Nessun movimento corrisponde ai filtri selezionati.
+          </div>
+        `;
+        return;
+      }
+
+      const displayList = [...filtered].reverse();
+
+      listContainer.innerHTML = displayList.map((m) => {
+        const catMeta = CATEGORIES.find((c) => c.name === m.category) || CATEGORIES[CATEGORIES.length - 1];
+        const isIn = m.type === 'entrata';
+        const amountDisplay = isIn ? `+${formatEuro(m.amount)}` : `-${formatEuro(m.amount)}`;
+        const amountColor = isIn ? 'text-emerald-600' : 'text-rose-600';
+        const isTransferred = Boolean(m.transferred);
+
+        const syncBadgeHtml = isTransferred
+          ? `<button type="button" data-toggle-sync="${m.id}" title="Tocca per segnare come da inviare"
+               class="toggle-sync-btn inline-flex items-center gap-1 text-[11px] font-bold px-2.5 py-1 rounded-full bg-emerald-50 text-emerald-700 border border-emerald-200 hover:bg-emerald-100 active:scale-95 transition">
+               <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24">
+                 <path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7" />
+               </svg>
+               <span>Trasferito su Fogli</span>
+             </button>`
+          : `<button type="button" data-toggle-sync="${m.id}" title="Tocca per segnare come già trasferito"
+               class="toggle-sync-btn inline-flex items-center gap-1 text-[11px] font-bold px-2.5 py-1 rounded-full bg-amber-100 text-amber-800 border border-amber-300 hover:bg-amber-200 active:scale-95 transition">
+               <span class="w-1.5 h-1.5 rounded-full bg-amber-600"></span>
+               <span>Da inviare su Fogli</span>
+             </button>`;
+
+        return `
+          <article class="bg-white rounded-2xl border ${isTransferred ? 'border-slate-200/80' : 'border-amber-300/90 ring-1 ring-amber-200/50'} p-3.5 shadow-sm space-y-2.5">
+            <div class="flex items-start justify-between gap-2">
+              <div class="min-w-0 flex-1">
+                <div class="flex items-center gap-2 flex-wrap">
+                  <span class="text-xs font-bold text-slate-500 tabular-nums">${formatDateIt(m.date)}</span>
+                  <span class="text-[11px] font-bold px-2 py-0.5 rounded-full border ${catMeta.badgeClass}">${m.category}</span>
+                </div>
+                <h3 class="text-sm font-bold text-slate-900 mt-1 break-words">${escapeHtml(m.description)}</h3>
+                ${m.notes ? `<p class="text-xs text-slate-500 mt-0.5 break-words">${escapeHtml(m.notes)}</p>` : ''}
+              </div>
+
+              <div class="text-right shrink-0">
+                <div class="text-sm font-extrabold tabular-nums ${amountColor}">${amountDisplay}</div>
+                <div class="text-[11px] font-semibold text-slate-500 tabular-nums mt-0.5">
+                  Saldo: ${formatEuro(m.runningBalance)}
+                </div>
+              </div>
+            </div>
+
+            <!-- Stato sincronizzazione e azioni riga: Modifica, Elimina -->
+            <div class="pt-2 border-t border-slate-100 flex items-center justify-between gap-2">
+              ${syncBadgeHtml}
+
+              <div class="flex items-center gap-1.5">
+                <button type="button" data-edit-id="${m.id}"
+                  class="edit-row-btn text-xs font-semibold text-slate-600 hover:bg-slate-100 px-2.5 py-1.5 rounded-xl transition">
+                  Modifica
+                </button>
+                <button type="button" data-delete-id="${m.id}"
+                  class="delete-row-btn text-xs font-semibold text-rose-600 hover:bg-rose-50 px-2.5 py-1.5 rounded-xl transition">
+                  Elimina
+                </button>
+              </div>
+            </div>
+          </article>
+        `;
+      }).join('');
+
+      listContainer.querySelectorAll('.toggle-sync-btn').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          const id = btn.getAttribute('data-toggle-sync');
+          toggleMovementTransferred(id);
+        });
+      });
+
+      listContainer.querySelectorAll('.edit-row-btn').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          const id = btn.getAttribute('data-edit-id');
+          startEditingMovement(id);
+        });
+      });
+
+      listContainer.querySelectorAll('.delete-row-btn').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          const id = btn.getAttribute('data-delete-id');
+          deleteMovement(id);
+        });
+      });
+    }
+
+    function escapeHtml(str) {
+      return String(str || '')
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;');
+    }
+
+    function switchTab(tabName) {
+      activeTab = tabName;
+      const formSection = document.getElementById('formSection');
+      const listSection = document.getElementById('listSection');
+      const tabFormBtn = document.getElementById('tabFormBtn');
+      const tabListBtn = document.getElementById('tabListBtn');
+
+      if (tabName === 'form') {
+        formSection.classList.remove('hidden');
+        listSection.classList.add('hidden');
+        tabFormBtn.className = 'py-2.5 px-3 rounded-xl text-sm font-bold transition flex items-center justify-center gap-2 bg-white text-[#2a638a] shadow-sm';
+        tabListBtn.className = 'py-2.5 px-3 rounded-xl text-sm font-semibold transition flex items-center justify-center gap-2 text-slate-600 hover:text-slate-900';
+      } else {
+        formSection.classList.add('hidden');
+        listSection.classList.remove('hidden');
+        tabListBtn.className = 'py-2.5 px-3 rounded-xl text-sm font-bold transition flex items-center justify-center gap-2 bg-white text-[#2a638a] shadow-sm';
+        tabFormBtn.className = 'py-2.5 px-3 rounded-xl text-sm font-semibold transition flex items-center justify-center gap-2 text-slate-600 hover:text-slate-900';
+        renderMovementsSection();
+      }
+    }
+
+    function startEditingMovement(id) {
+      const mData = state.months[state.currentMonth];
+      const item = mData.movements.find((m) => m.id === id);
+      if (!item) return;
+
+      editingMovementId = id;
+      editingOriginalMovement = { ...item };
+      setMovementType(item.type);
+      formState.category = item.category;
+      renderCategoryControls();
+
+      document.getElementById('amountInput').value = formatEuro(item.amount, false);
+      document.getElementById('dateInput').value = item.date;
+      document.getElementById('descInput').value = item.description;
+      document.getElementById('notesInput').value = item.notes || '';
+
+      document.getElementById('formTitle').textContent = 'Modifica movimento';
+      document.getElementById('submitBtnText').textContent = 'Aggiorna e scrivi su Fogli';
+      document.getElementById('cancelEditBtn').classList.remove('hidden');
+
+      switchTab('form');
+    }
+
+    function resetForm(keepDate = true) {
+      editingMovementId = null;
+      editingOriginalMovement = null;
+      document.getElementById('formTitle').textContent = 'Registra movimento';
+      document.getElementById('submitBtnText').textContent = 'Salva e scrivi su Fogli';
+      document.getElementById('cancelEditBtn').classList.add('hidden');
+
+      document.getElementById('amountInput').value = '';
+      if (!keepDate) {
+        document.getElementById('dateInput').value = getDefaultDateForMonth(state.currentMonth);
+      }
+      document.getElementById('descInput').value = '';
+      document.getElementById('notesInput').value = '';
+      setMovementType('uscita');
+      formState.category = 'Spese barca';
+      renderCategoryControls();
+    }
+
+    function persistMovementFromForm(markAsTransferred = false) {
+      const rawAmount = parseDecimal(document.getElementById('amountInput').value);
+      if (!Number.isFinite(rawAmount) || rawAmount <= 0) {
+        showToast('Inserisci un importo maggiore di zero', 'error');
+        document.getElementById('amountInput').focus();
+        return null;
+      }
+
+      const dateVal = document.getElementById('dateInput').value || getDefaultDateForMonth(state.currentMonth);
+      const descVal = document.getElementById('descInput').value.trim();
+      if (!descVal) {
+        showToast('Inserisci una descrizione', 'error');
+        document.getElementById('descInput').focus();
+        return null;
+      }
+
+      const notesVal = document.getElementById('notesInput').value.trim();
+      const cleanAmount = round2(Math.abs(rawAmount));
+      const monthObj = state.months[state.currentMonth];
+
+      let savedId = editingMovementId;
+      const wasEditing = Boolean(editingMovementId);
+      const originalSnapshot = editingOriginalMovement ? { ...editingOriginalMovement } : null;
+
+      if (editingMovementId) {
+        monthObj.movements = monthObj.movements.map((m) =>
+          m.id === editingMovementId
+            ? {
+                ...m,
+                date: dateVal,
+                type: formState.type,
+                category: formState.category,
+                description: descVal,
+                amount: cleanAmount,
+                notes: notesVal,
+                transferred: markAsTransferred ? true : false
+              }
+            : m
+        );
+      } else {
+        savedId = `m_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`;
+        monthObj.movements.push({
+          id: savedId,
+          date: dateVal,
+          type: formState.type,
+          category: formState.category,
+          description: descVal,
+          amount: cleanAmount,
+          notes: notesVal,
+          transferred: Boolean(markAsTransferred)
+        });
+      }
+
+      saveState();
+      const updatedSummary = computeMonthSummary(state.currentMonth);
+      const enrichedItem = updatedSummary.movements.find((item) => item.id === savedId) || null;
+
+      resetForm(true);
+      renderHeaderAndKpis();
+      if (activeTab === 'list') {
+        renderMovementsSection();
+      }
+      return { item: enrichedItem, wasEditing, originalSnapshot };
+    }
+
+    async function sendUpdateToWebhook(oldMovement, newMovement) {
+      try {
+        await fetch(state.webhookUrl.trim(), {
+          method: 'POST',
+          mode: 'no-cors',
+          headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+          body: JSON.stringify({
+            action: 'update',
+            oldMovement: oldMovement,
+            newMovement: newMovement
+          })
+        });
+
+        const monthObj = state.months[state.currentMonth];
+        monthObj.movements = monthObj.movements.map((m) =>
+          m.id === newMovement.id ? { ...m, transferred: true } : m
+        );
+        saveState();
+        renderHeaderAndKpis();
+        if (activeTab === 'list') renderMovementsSection();
+        showToast('Riga aggiornata su Fogli Google senza duplicati!', 'success');
+      } catch (err) {
+        showToast('Errore aggiornamento verso Fogli Google', 'error');
+      }
+    }
+
+    async function handleSaveAndDirectWrite(e) {
+      e.preventDefault();
+      const result = persistMovementFromForm(false);
+      if (!result || !result.item) return;
+
+      if (!state.webhookUrl || !state.webhookUrl.trim()) {
+        showToast('Salvato sul telefono! Imposta l\'URL Apps Script per l\'invio automatico.', 'info');
+        return;
+      }
+
+      if (!navigator.onLine) {
+        showToast('Offline: movimento salvato, potrai inviarlo appena torni connesso.', 'info');
+        return;
+      }
+
+      if (result.wasEditing && result.originalSnapshot && result.originalSnapshot.transferred) {
+        await sendUpdateToWebhook(result.originalSnapshot, result.item);
+      } else {
+        await sendPendingToWebhook(result.item);
+      }
+    }
+
+    let pendingConfirmAction = null;
+    function askConfirmation(title, message, onConfirm) {
+      document.getElementById('confirmModalTitle').textContent = title;
+      document.getElementById('confirmModalMessage').textContent = message;
+      pendingConfirmAction = onConfirm;
+      document.getElementById('confirmModal').classList.remove('hidden');
+    }
+
+    function closeConfirmModal() {
+      pendingConfirmAction = null;
+      document.getElementById('confirmModal').classList.add('hidden');
+    }
+
+    function deleteMovement(id) {
+      const monthObj = state.months[state.currentMonth];
+      const target = monthObj.movements.find((m) => m.id === id);
+      if (!target) return;
+
+      const willAlsoDeleteOnSheet = Boolean(target.transferred && state.webhookUrl && state.allowRemoteDelete);
+      const msg = willAlsoDeleteOnSheet
+        ? `Vuoi eliminare "${target.description}" (${formatEuro(target.amount)}) sia dal telefono sia dal Foglio Google?`
+        : `Vuoi rimuovere "${target.description}" (${formatEuro(target.amount)}) dalla lista del telefono? (Il Foglio Google non verrà toccato).`;
+
+      askConfirmation('Elimina movimento?', msg, async () => {
+        monthObj.movements = monthObj.movements.filter((m) => m.id !== id);
+        saveState();
+        renderHeaderAndKpis();
+        renderMovementsSection();
+
+        if (willAlsoDeleteOnSheet) {
+          await sendDeleteToWebhook(target, false);
+        } else {
+          showToast('Movimento rimosso dal telefono', 'info');
+        }
+      });
+    }
+
+    function clearCurrentMonth() {
+      askConfirmation(
+        'Svuotare solo la vista sul telefono?',
+        'Questa azione pulisce i movimenti salvati nella memoria del telefono per questo mese, ma NON cancella nulla sul tuo Foglio Google (potrai sempre ricaricarli premendo Sincronizza).',
+        () => {
+          const monthObj = state.months[state.currentMonth];
+          monthObj.movements = [];
+          saveState();
+          renderHeaderAndKpis();
+          renderMovementsSection();
+          showToast('Vista locale svuotata (Foglio Google intatto)', 'info');
+        }
+      );
+    }
+
+    function openSettingsModal() {
+      const monthMeta = MONTHS.find((m) => m.key === state.currentMonth);
+      document.getElementById('settingsMonthLabel').textContent = `Mese attivo: ${monthMeta ? monthMeta.label : state.currentMonth}`;
+      const effInitial = getEffectiveInitialBalance(state.currentMonth);
+      document.getElementById('initialBalanceInput').value = formatEuro(effInitial, false);
+      document.getElementById('webhookUrlInput').value = state.webhookUrl || '';
+      const delCheck = document.getElementById('allowRemoteDeleteCheckbox');
+      if (delCheck) delCheck.checked = Boolean(state.allowRemoteDelete);
+      updateStoragePersistStatus();
+      document.getElementById('settingsModal').classList.remove('hidden');
+    }
+
+    function closeSettingsModal() {
+      document.getElementById('settingsModal').classList.add('hidden');
+    }
+
+    async function requestPersistentStorage() {
+      if (navigator.storage && typeof navigator.storage.persist === 'function') {
+        try {
+          const alreadyPersisted = await navigator.storage.persisted();
+          if (!alreadyPersisted) {
+            await navigator.storage.persist();
+          }
+        } catch (err) {
+          console.warn('Persistent storage non disponibile:', err);
+        }
+      }
+      updateStoragePersistStatus();
+    }
+
+    async function updateStoragePersistStatus() {
+      const badge = document.getElementById('storagePersistBadge');
+      if (!badge) return;
+      if (navigator.storage && typeof navigator.storage.persisted === 'function') {
+        try {
+          const isPersisted = await navigator.storage.persisted();
+          if (isPersisted) {
+            badge.className = 'text-[11px] font-bold px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-800';
+            badge.textContent = 'Memoria protetta attiva';
+          } else {
+            badge.className = 'text-[11px] font-semibold px-2 py-0.5 rounded-full bg-amber-100 text-amber-800';
+            badge.textContent = 'Aggiungi a Home per proteggere';
+          }
+        } catch (e) {
+          badge.textContent = 'Memoria locale attiva';
+        }
+      } else {
+        badge.textContent = 'Memoria locale attiva';
+      }
+    }
+
+    function exportFullBackup() {
+      try {
+        const payload = {
+          app: 'Prima Nota Mobile',
+          exportedAt: new Date().toISOString(),
+          data: state
+        };
+        const blob = new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json' });
+        const url = URL.createObjectURL(blob);
+        const today = new Date().toISOString().slice(0, 10);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = `backup-prima-nota-${today}.json`;
+        document.body.appendChild(a);
+        a.click();
+        document.body.removeChild(a);
+        URL.revokeObjectURL(url);
+        showToast('Backup completo salvato nei Download!', 'success');
+      } catch (err) {
+        showToast('Errore durante il salvataggio del backup', 'error');
+      }
+    }
+
+    function handleImportBackupFile(e) {
+      const file = e.target.files && e.target.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = (ev) => {
+        try {
+          const parsed = JSON.parse(ev.target.result);
+          const importedState = parsed && parsed.data ? parsed.data : parsed;
+          if (!importedState || !importedState.months) {
+            showToast('File di backup non valido', 'error');
+            return;
+          }
+          localStorage.setItem(STORAGE_KEY, JSON.stringify(importedState));
+          state = loadState();
+          renderMonthSelector();
+          renderHeaderAndKpis();
+          if (activeTab === 'list') renderMovementsSection();
+          closeSettingsModal();
+          showToast('Backup ripristinato con successo!', 'success');
+        } catch (err) {
+          showToast('Impossibile leggere il file di backup', 'error');
+        } finally {
+          e.target.value = '';
+        }
+      };
+      reader.readAsText(file);
+    }
+
+    function bindEvents() {
+      document.getElementById('monthSelector').addEventListener('change', (e) => {
+        state.currentMonth = e.target.value;
+        activeCategoryFilter = 'TUTTE';
+        activeSyncFilter = 'ALL';
+        if (!editingMovementId) {
+          document.getElementById('dateInput').value = getDefaultDateForMonth(state.currentMonth);
+        }
+        saveState();
+        renderHeaderAndKpis();
+        if (activeTab === 'list') renderMovementsSection();
+      });
+
+      document.getElementById('tabFormBtn').addEventListener('click', () => switchTab('form'));
+      document.getElementById('tabListBtn').addEventListener('click', () => switchTab('list'));
+
+      document.getElementById('typeOutBtn').addEventListener('click', () => setMovementType('uscita'));
+      document.getElementById('typeInBtn').addEventListener('click', () => setMovementType('entrata'));
+
+      document.getElementById('movementForm').addEventListener('submit', handleSaveAndDirectWrite);
+
+      window.addEventListener('online', async () => {
+        renderHeaderAndKpis();
+        const summary = computeMonthSummary(state.currentMonth);
+        const pendingCount = summary.movements.filter((m) => !m.transferred).length;
+        if (pendingCount > 0 && state.webhookUrl && state.webhookUrl.trim()) {
+          showToast(`Connessione ripristinata: invio automatico di ${pendingCount} moviment${pendingCount === 1 ? 'o' : 'i'}...`, 'info');
+          await syncBidirectionalWithSheet();
+        }
+      });
+
+      window.addEventListener('offline', () => {
+        renderHeaderAndKpis();
+        showToast('Sei offline: i movimenti verranno salvati in locale per l\'invio successivo.', 'info');
+      });
+
+      document.getElementById('cancelEditBtn').addEventListener('click', () => {
+        resetForm(true);
+        showToast('Modifica annullata', 'info');
+      });
+
+      document.getElementById('exportPdfBtn').addEventListener('click', generateMonthlyPdfReport);
+      document.getElementById('sendWebhookBtn').addEventListener('click', () => {
+        if (!state.webhookUrl || !state.webhookUrl.trim()) {
+          openSettingsModal();
+          showToast('Incolla l\'URL di Google Apps Script e salva', 'info');
+          return;
+        }
+        sendPendingToWebhook(null);
+      });
+      document.getElementById('syncFromSheetBtn').addEventListener('click', syncBidirectionalWithSheet);
+      document.getElementById('clearMonthBtn').addEventListener('click', clearCurrentMonth);
+
+      document.querySelectorAll('.sync-filter-btn').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          activeSyncFilter = btn.getAttribute('data-sync-filter');
+          renderMovementsSection();
+        });
+      });
+
+      const loadSampleHandler = () => {
+        state.months['2026-11'] = {
+          initialBalance: -731.16,
+          customInitial: true,
+          movements: getSampleNov2026Movements()
+        };
+        if (state.currentMonth !== '2026-11') {
+          state.currentMonth = '2026-11';
+          renderMonthSelector();
+        }
+        saveState();
+        renderHeaderAndKpis();
+        renderMovementsSection();
+        closeSettingsModal();
+        showToast('Dati di esempio Novembre 2026 caricati', 'success');
+      };
+
+      document.getElementById('loadSampleBtn').addEventListener('click', loadSampleHandler);
+      document.getElementById('restoreSampleDataBtn').addEventListener('click', loadSampleHandler);
+
+      document.getElementById('openSettingsBtn').addEventListener('click', openSettingsModal);
+      document.getElementById('kpiInitialBtn').addEventListener('click', openSettingsModal);
+      document.getElementById('closeSettingsBtn').addEventListener('click', closeSettingsModal);
+      document.getElementById('exportBackupBtn').addEventListener('click', exportFullBackup);
+      document.getElementById('importBackupBtn').addEventListener('click', () => {
+        document.getElementById('importBackupFileInput').click();
+      });
+      document.getElementById('importBackupFileInput').addEventListener('change', handleImportBackupFile);
+
+      document.getElementById('copyWebhookBtn').addEventListener('click', () => {
+        const val = document.getElementById('webhookUrlInput').value.trim();
+        if (!val) {
+          showToast('Nessun URL inserito da copiare', 'error');
+          return;
+        }
+        copyToClipboard(val, 'URL copiato negli appunti!');
+      });
+
+      document.getElementById('pasteWebhookBtn').addEventListener('click', async () => {
+        const inputEl = document.getElementById('webhookUrlInput');
+        if (navigator.clipboard && typeof navigator.clipboard.readText === 'function') {
+          try {
+            const text = await navigator.clipboard.readText();
+            if (text) {
+              inputEl.value = text.trim();
+              showToast('URL incollato!', 'success');
+              return;
+            }
+          } catch (err) {
+            // Fallback manuale se il browser blocca la lettura automatica
+          }
+        }
+        inputEl.focus();
+        inputEl.select();
+        showToast('Tocca e tieni premuto nel campo per incollare', 'info');
+      });
+
+      document.getElementById('settingsModal').addEventListener('click', (e) => {
+        if (e.target.id === 'settingsModal') closeSettingsModal();
+      });
+
+      document.getElementById('confirmCancelBtn').addEventListener('click', closeConfirmModal);
+      document.getElementById('confirmProceedBtn').addEventListener('click', () => {
+        const fn = pendingConfirmAction;
+        closeConfirmModal();
+        if (typeof fn === 'function') fn();
+      });
+      document.getElementById('confirmModal').addEventListener('click', (e) => {
+        if (e.target.id === 'confirmModal') closeConfirmModal();
+      });
+
+      document.getElementById('saveSettingsBtn').addEventListener('click', () => {
+        const parsedInit = parseDecimal(document.getElementById('initialBalanceInput').value);
+        if (!Number.isFinite(parsedInit)) {
+          showToast('Inserisci un saldo iniziale valido', 'error');
+          return;
+        }
+        const monthObj = state.months[state.currentMonth];
+        monthObj.initialBalance = round2(parsedInit);
+        monthObj.customInitial = true;
+        state.webhookUrl = document.getElementById('webhookUrlInput').value.trim();
+        const delCheck = document.getElementById('allowRemoteDeleteCheckbox');
+        state.allowRemoteDelete = delCheck ? Boolean(delCheck.checked) : false;
+
+        saveState();
+        renderHeaderAndKpis();
+        if (activeTab === 'list') renderMovementsSection();
+        closeSettingsModal();
+        showToast('Impostazioni salvate', 'success');
+      });
+    }
+
+    function initApp() {
+      renderMonthSelector();
+      renderCategoryControls();
+      renderQuickDescriptions();
+      document.getElementById('dateInput').value = getDefaultDateForMonth(state.currentMonth);
+      setMovementType('uscita');
+      bindEvents();
+      renderHeaderAndKpis();
+      requestPersistentStorage();
+    }
+
+    window.addEventListener('DOMContentLoaded', initApp);
+  </script>
+</body>
+</html>
