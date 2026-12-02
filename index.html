@@ -809,7 +809,7 @@
       doc.setTextColor(255, 255, 255);
       doc.setFont('helvetica', 'bold');
       doc.setFontSize(16);
-      doc.text(`RENDICONTO PRIMA NOTA — ${monthLabel.toUpperCase()}`, 14, 13);
+      doc.text(`RENDICONTO SPESE — ${monthLabel.toUpperCase()}`, 14, 13);
 
       doc.setFont('helvetica', 'normal');
       doc.setFontSize(9.5);
@@ -949,7 +949,7 @@
         }
       });
 
-      const fileName = `Rendiconto-Prima-Nota-${monthLabel.replace(/\s+/g, '-')}.pdf`;
+      const fileName = `Rendiconto-Spese-${monthLabel.replace(/\s+/g, '-')}.pdf`;
       doc.save(fileName);
       showToast(`Rendiconto PDF "${fileName}" scaricato!`, 'success');
     }
