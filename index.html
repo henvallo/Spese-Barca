@@ -136,11 +136,11 @@
           <div class="truncate">
             <div class="flex items-center gap-1.5">
               <h1 class="text-base font-bold tracking-tight leading-tight">Spese Barca</h1>
-              <span class="px-1.5 py-0.5 text-[10px] font-bold rounded-md bg-white/20 text-sky-50 shrink-0">v2.6</span>
+              <span class="px-1.5 py-0.5 text-[10px] font-bold rounded-md bg-white/20 text-sky-50 shrink-0">v2.7</span>
             </div>
             <p class="text-[11px] text-sky-100/90 truncate flex items-center gap-1">
               <span class="inline-block w-1.5 h-1.5 rounded-full bg-emerald-300"></span>
-              <span>100% Privata · PWA Offline · 28/11/2026</span>
+              <span>100% Privata · PWA Offline · 02/12/2026</span>
             </p>
           </div>
         </div>
@@ -420,7 +420,7 @@
         <div>
           <div class="flex items-center gap-2">
             <h2 class="text-base font-extrabold text-slate-900">Impostazioni Spese Barca</h2>
-            <span class="text-[10px] font-bold px-2 py-0.5 rounded-full bg-[#e8f1f7] text-[#2a638a]">v2.6 · 28/11/2026</span>
+            <span class="text-[10px] font-bold px-2 py-0.5 rounded-full bg-[#e8f1f7] text-[#2a638a]">v2.7 · 02/12/2026</span>
           </div>
           <p id="settingsMonthLabel" class="text-xs text-slate-500"></p>
         </div>
@@ -685,17 +685,28 @@
         }
         MONTHS.forEach((m) => {
           if (parsed.months && parsed.months[m.key]) {
-            base.months[m.key] = {
-              initialBalance: typeof parsed.months[m.key].initialBalance === 'number'
-                ? parsed.months[m.key].initialBalance
-                : base.months[m.key].initialBalance,
-              customInitial: Boolean(parsed.months[m.key].customInitial),
-              movements: Array.isArray(parsed.months[m.key].movements)
-                ? parsed.months[m.key].movements
-                : base.months[m.key].movements
-            };
+            base.months[m.key].initialBalance = typeof parsed.months[m.key].initialBalance === 'number'
+              ? parsed.months[m.key].initialBalance
+              : base.months[m.key].initialBalance;
+            base.months[m.key].customInitial = Boolean(parsed.months[m.key].customInitial);
+            if (Array.isArray(parsed.months[m.key].movements)) {
+              if (m.key === '2026-11') {
+                base.months['2026-11'].movements = [];
+              }
+              parsed.months[m.key].movements.forEach((item) => {
+                const itemMonthKey = typeof item.date === 'string' ? item.date.slice(0, 7) : m.key;
+                const targetBucket = base.months[itemMonthKey] ? itemMonthKey : m.key;
+                base.months[targetBucket].movements.push(item);
+              });
+            }
           }
         });
+        const now = new Date();
+        const todayMonthKey = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}`;
+        const hasPendingInSavedMonth = (base.months[base.currentMonth]?.movements || []).some((item) => !item.transferred);
+        if (base.months[todayMonthKey] && !hasPendingInSavedMonth) {
+          base.currentMonth = todayMonthKey;
+        }
         return base;
       } catch (e) {
         console.warn('Impossibile leggere lo stato salvato, uso valori predefiniti:', e);
@@ -1607,30 +1618,47 @@
 
       const notesVal = document.getElementById('notesInput').value.trim();
       const cleanAmount = round2(Math.abs(rawAmount));
-      const monthObj = state.months[state.currentMonth];
+      const dateMonthKey = dateVal.slice(0, 7);
+      const targetMonthKey = state.months[dateMonthKey] ? dateMonthKey : state.currentMonth;
+      const sourceMonthObj = state.months[state.currentMonth];
+      const targetMonthObj = state.months[targetMonthKey];
 
       let savedId = editingMovementId;
       const wasEditing = Boolean(editingMovementId);
       const originalSnapshot = editingOriginalMovement ? { ...editingOriginalMovement } : null;
 
       if (editingMovementId) {
-        monthObj.movements = monthObj.movements.map((m) =>
-          m.id === editingMovementId
-            ? {
-                ...m,
-                date: dateVal,
-                type: formState.type,
-                category: formState.category,
-                description: descVal,
-                amount: cleanAmount,
-                notes: notesVal,
-                transferred: markAsTransferred ? true : false
-              }
-            : m
-        );
+        if (targetMonthKey === state.currentMonth) {
+          targetMonthObj.movements = targetMonthObj.movements.map((m) =>
+            m.id === editingMovementId
+              ? {
+                  ...m,
+                  date: dateVal,
+                  type: formState.type,
+                  category: formState.category,
+                  description: descVal,
+                  amount: cleanAmount,
+                  notes: notesVal,
+                  transferred: markAsTransferred ? true : false
+                }
+              : m
+          );
+        } else {
+          sourceMonthObj.movements = sourceMonthObj.movements.filter((m) => m.id !== editingMovementId);
+          targetMonthObj.movements.push({
+            id: editingMovementId,
+            date: dateVal,
+            type: formState.type,
+            category: formState.category,
+            description: descVal,
+            amount: cleanAmount,
+            notes: notesVal,
+            transferred: markAsTransferred ? true : false
+          });
+        }
       } else {
         savedId = `m_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`;
-        monthObj.movements.push({
+        targetMonthObj.movements.push({
           id: savedId,
           date: dateVal,
           type: formState.type,
@@ -1640,6 +1668,11 @@
           notes: notesVal,
           transferred: Boolean(markAsTransferred)
         });
+      }
+
+      if (targetMonthKey !== state.currentMonth) {
+        state.currentMonth = targetMonthKey;
+        renderMonthSelector();
       }
 
       saveState();
@@ -2017,6 +2050,9 @@
       bindEvents();
       renderHeaderAndKpis();
       requestPersistentStorage();
+      if (state.webhookUrl && state.webhookUrl.trim() && navigator.onLine) {
+        syncBidirectionalWithSheet();
+      }
     }
 
     window.addEventListener('DOMContentLoaded', initApp);
