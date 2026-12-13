@@ -87,7 +87,7 @@
           <div class="truncate">
             <div class="flex items-center gap-1.5">
               <h1 class="text-base font-bold tracking-tight leading-tight">Spese Barca</h1>
-              <span class="px-1.5 py-0.5 text-[10px] font-bold rounded-md bg-white/20 text-sky-50 shrink-0">v2.9</span>
+              <span class="px-1.5 py-0.5 text-[10px] font-bold rounded-md bg-white/20 text-sky-50 shrink-0">v2.10</span>
             </div>
             <p class="text-[11px] text-sky-100/90 truncate flex items-center gap-1">
               <span class="inline-block w-1.5 h-1.5 rounded-full bg-emerald-300"></span>
@@ -130,7 +130,7 @@
         </button>
 
         <div class="bg-white/10 rounded-xl px-2 py-1.5">
-          <div class="text-[10px] uppercase tracking-wider text-rose-200 font-medium truncate">Uscite mese</div>
+          <div id="kpiOutLabel" class="text-[10px] uppercase tracking-wider text-rose-200 font-medium truncate">Uscite mese</div>
           <div id="kpiOut" class="text-xs sm:text-sm font-bold text-rose-200 tabular-nums truncate">0,00 €</div>
         </div>
 
@@ -243,7 +243,7 @@
             class="w-full text-sm font-medium bg-slate-50 border-2 border-slate-200 focus:border-[#2a638a] focus:bg-white rounded-2xl px-3.5 py-3 text-slate-900 placeholder-slate-400 focus:outline-none transition">
 
           <!-- Suggerimenti rapidi in un tap -->
-          <div id="quickDescriptions" class="flex gap-1.5 overflow-x-auto no-scrollbar pt-2 pb-0.5"></div>
+          <div id="quickDescriptions" class="flex flex-wrap gap-1.5 pt-2.5 pb-0.5"></div>
         </div>
 
         <!-- Note opzionali -->
@@ -331,7 +331,7 @@
       </div>
 
       <!-- Filtro rapido per Tipologia -->
-      <div class="flex gap-1.5 overflow-x-auto no-scrollbar pb-0.5" id="filterChipsContainer"></div>
+      <div class="flex flex-wrap gap-1.5 pb-0.5" id="filterChipsContainer"></div>
 
       <!-- Riepilogo per tipologia del mese corrente -->
       <div id="categoryBreakdownCard" class="bg-white rounded-2xl border border-slate-200/80 p-3.5 shadow-sm">
@@ -1200,7 +1200,7 @@
       const container = document.getElementById('quickDescriptions');
       container.innerHTML = QUICK_DESCRIPTIONS.map((desc) => `
         <button type="button" data-desc="${desc}"
-          class="quick-desc-btn shrink-0 px-3 py-1.5 rounded-full bg-slate-100 hover:bg-[#e8f1f7] hover:text-[#2a638a] text-slate-700 text-xs font-medium border border-slate-200/80 transition active:scale-95">
+          class="quick-desc-btn px-2.5 py-1.5 rounded-xl bg-slate-100 hover:bg-[#e8f1f7] hover:text-[#2a638a] text-slate-700 text-xs font-medium border border-slate-200/80 transition active:scale-95">
           ${desc}
         </button>
       `).join('');
@@ -1233,9 +1233,27 @@
       const monthMeta = MONTHS.find((m) => m.key === state.currentMonth);
       const monthLabel = monthMeta ? monthMeta.label : state.currentMonth;
 
+      const isCatFiltered = activeCategoryFilter !== 'TUTTE';
+      let displayedOut = summary.totalOut;
+      let displayedIn = summary.totalIn;
+      if (isCatFiltered) {
+        displayedOut = 0;
+        displayedIn = 0;
+        summary.movements.forEach((m) => {
+          if (m.category === activeCategoryFilter) {
+            if (m.type === 'uscita') displayedOut = round2(displayedOut + m.amount);
+            if (m.type === 'entrata') displayedIn = round2(displayedIn + m.amount);
+          }
+        });
+      }
+
       document.getElementById('kpiInitial').textContent = formatEuro(summary.initialBalance);
-      document.getElementById('kpiOut').textContent = formatEuro(summary.totalOut);
-      document.getElementById('kpiIn').textContent = formatEuro(summary.totalIn);
+      const kpiOutLabelEl = document.getElementById('kpiOutLabel');
+      if (kpiOutLabelEl) {
+        kpiOutLabelEl.textContent = isCatFiltered ? activeCategoryFilter : 'Uscite mese';
+      }
+      document.getElementById('kpiOut').textContent = formatEuro(displayedOut);
+      document.getElementById('kpiIn').textContent = formatEuro(displayedIn);
 
       const currentEl = document.getElementById('kpiCurrent');
       currentEl.textContent = formatEuro(summary.finalBalance);
@@ -1327,7 +1345,7 @@
         const active = activeCategoryFilter === catName;
         return `
           <button type="button" data-filter="${catName}"
-            class="filter-chip shrink-0 px-3 py-1.5 rounded-full text-xs font-semibold border transition ${
+            class="filter-chip px-3 py-1.5 rounded-full text-xs font-semibold border transition ${
               active
                 ? 'bg-[#2a638a] text-white border-[#2a638a] shadow-sm'
                 : 'bg-white text-slate-600 border-slate-200 hover:bg-slate-50'
@@ -1340,6 +1358,7 @@
       filterContainer.querySelectorAll('.filter-chip').forEach((btn) => {
         btn.addEventListener('click', () => {
           activeCategoryFilter = btn.getAttribute('data-filter');
+          renderHeaderAndKpis();
           renderMovementsSection();
         });
       });
@@ -1358,18 +1377,33 @@
       breakdownList.innerHTML = CATEGORIES.filter((c) => c.name !== 'Entrate / Rimborsi').map((cat) => {
         const val = expenseByCat[cat.name] || 0;
         const barWidth = summary.totalOut > 0 ? Math.round((val / summary.totalOut) * 100) : 0;
+        const isCatSelected = activeCategoryFilter === cat.name;
         return `
-          <div class="bg-slate-50 rounded-xl px-3 py-2 border border-slate-100 space-y-1">
+          <button type="button" data-breakdown-cat="${cat.name}"
+            class="breakdown-cat-btn w-full text-left rounded-xl px-3 py-2 border transition space-y-1 ${
+              isCatSelected
+                ? 'bg-[#e8f1f7] border-[#2a638a] ring-1 ring-[#2a638a]/30'
+                : 'bg-slate-50 border-slate-100 hover:bg-slate-100/70'
+            }">
             <div class="flex items-center justify-between gap-2">
-              <span class="truncate font-semibold text-slate-700">${cat.name}</span>
+              <span class="truncate font-semibold ${isCatSelected ? 'text-[#2a638a] font-bold' : 'text-slate-700'}">${cat.name}</span>
               <span class="font-bold text-slate-900 shrink-0 tabular-nums">${formatEuro(val)}</span>
             </div>
             <div class="w-full h-1.5 bg-slate-200/80 rounded-full overflow-hidden">
               <div class="h-full bg-[#2a638a] rounded-full transition-all duration-300" style="width: ${barWidth}%"></div>
             </div>
-          </div>
+          </button>
         `;
       }).join('');
+
+      breakdownList.querySelectorAll('.breakdown-cat-btn').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          const chosen = btn.getAttribute('data-breakdown-cat');
+          activeCategoryFilter = activeCategoryFilter === chosen ? 'TUTTE' : chosen;
+          renderHeaderAndKpis();
+          renderMovementsSection();
+        });
+      });
 
       const filtered = summary.movements.filter((m) => {
         const matchCat = activeCategoryFilter === 'TUTTE' || m.category === activeCategoryFilter;
@@ -1896,6 +1930,7 @@
       document.querySelectorAll('.sync-filter-btn').forEach((btn) => {
         btn.addEventListener('click', () => {
           activeSyncFilter = btn.getAttribute('data-sync-filter');
+          renderHeaderAndKpis();
           renderMovementsSection();
         });
       });
